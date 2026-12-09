@@ -1,0 +1,1 @@
+{"timestamp": "2026-12-08T08:43:45Z", "source": "EGRESS_PROXY_DLP", "src_host": "tx-batch-lnx01", "actor": "ADMIN2_SVC", "dest_url": "https://external-drop.example/upload", "payload_file": "batch_09_dump.csv.gz", "dlp_finding": "SYNTHETIC_PAN_PATTERN_IN_UNCLASSIFIED_EXPORT", "mitre_predicted_technique": "T1567", "action": "BLOCKED_BY_BREACHCONTEXT_AGENT"}

@@ -1,0 +1,14 @@
+{
+  "mcpServers": {
+    "breachcontext-relate": {
+      "command": "relate",
+      "args": [
+        "serve",
+        "--database",
+        "data/breachcontext.rl",
+        "--mcp",
+        "stdio"
+      ]
+    }
+  }
+}

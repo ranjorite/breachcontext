@@ -1,0 +1,184 @@
+# Neo4j Ontology Graph Spec v1.1.0 (https://github.com/neo4j/ontology-graph-spec)
+# Gives AI agents & MCP tools domain meaning, aliases, and key constraints
+# beyond what raw `get_schema` provides.
+version: "1.1.0"
+name: "breachcontext-cyber-ontology"
+description: >
+  Semantic ontology for BreachContext, an embedded Relate graph memory
+  unifying raw telemetry logs, MITRE ATT&CK v20.1, NIST SP 800-53r5,
+  PCI DSS v4.0.1, CDMC v1.1.1, bank policies, and US/Texas regulations.
+
+nodes:
+  bank_asset:
+    label: BankAsset
+    description: "A synthetic US Commercial Bank system, directory, repository, or data store."
+    aliases: ["crown jewel", "bank system", "disguised card table", "tbl_legacy_batch_09"]
+    properties:
+      code:
+        type: STRING
+        description: "Canonical asset identifier (e.g., ASSET-PAN-VAULT, ASSET-IAM-DIR)"
+        aliases: ["asset id", "system code"]
+        key: true
+        pattern: "^ASSET-[A-Z0-9-]+$"
+      name:
+        type: STRING
+        description: "Human-readable asset name"
+        must_exist: true
+      tier:
+        type: STRING
+        description: "Criticality tier (e.g., Tier-1 Crown Jewel)"
+      data_classification:
+        type: STRING
+        description: "Sensitivity classification (e.g., PCI Cardholder Data / PII)"
+
+  log_event:
+    label: LogEvent
+    description: "Raw telemetry event ingested from Teams, Linux PAM/SSH, Snowflake, or DLP Proxy."
+    aliases: ["telemetry", "alert", "siem event", "audit log"]
+    properties:
+      id:
+        type: STRING
+        description: "Unique log event identifier (e.g., LOG-TEAMS-001, LOG-SNOWFLAKE-002)"
+        key: true
+      source_system:
+        type: STRING
+        description: "Originating system (MicrosoftTeams, LinuxHost, Snowflake, EGRESS_PROXY_DLP)"
+      actor:
+        type: STRING
+        description: "User or service account that triggered the event"
+      timestamp:
+        type: STRING
+        description: "ISO-8601 UTC timestamp of the log event"
+      summary:
+        type: STRING
+        description: "Full raw log/chat message text (e.g., shared passwords, tokens, SQL queries, or alerts)"
+        aliases: ["message", "log text", "payload", "details"]
+
+  incident:
+    label: Incident
+    description: "A historical or live cyber attack chain persisted in graph memory."
+    aliases: ["breach", "attack chain", "case"]
+    properties:
+      id:
+        type: STRING
+        description: "Incident identifier (e.g., INC-HIST-001, INC-LIVE-2026-TX)"
+        key: true
+      title:
+        type: STRING
+        description: "Short incident summary"
+
+  technique:
+    label: Technique
+    description: "MITRE ATT&CK v20.1 adversary technique or sub-technique."
+    aliases: ["attack technique", "ttp", "mitre technique"]
+    properties:
+      id:
+        type: STRING
+        description: "Namespaced Relate ID (e.g., MITRE-TECH-T1530)"
+        key: true
+      code:
+        type: STRING
+        description: "Short ATT&CK code (e.g., T1530, T1552.008)"
+        aliases: ["attack_id", "t_code"]
+      name:
+        type: STRING
+        description: "Official ATT&CK technique name"
+
+  mitigation:
+    label: Mitigation
+    description: "MITRE ATT&CK defensive mitigation that blocks one or more techniques."
+    aliases: ["defense", "countermeasure", "choke point control"]
+    properties:
+      id:
+        type: STRING
+        description: "Namespaced Mitigation ID (e.g., MITRE-MIT-M1018)"
+        key: true
+      name:
+        type: STRING
+        description: "Official Mitigation name"
+
+  nist_control:
+    label: NistControl
+    description: "NIST SP 800-53 Rev 5 security/privacy control with live audit_status."
+    aliases: ["nist control", "800-53 control"]
+    properties:
+      code:
+        type: STRING
+        description: "Control code (e.g., IA-2, AC-6, SC-28)"
+        key: true
+      audit_status:
+        type: STRING
+        description: "VERIFIED or NEEDS_REVIEW"
+
+  pci_requirement:
+    label: PciRequirement
+    description: "PCI DSS v4.0.1 cardholder data protection requirement."
+    aliases: ["pci rule", "cardholder requirement"]
+    properties:
+      code:
+        type: STRING
+        description: "Requirement number (e.g., 3.5.1, 8.4.2)"
+        key: true
+      audit_status:
+        type: STRING
+        description: "VERIFIED or NEEDS_REVIEW"
+
+  cdmc_control:
+    label: CdmcControl
+    description: "EDM Council CDMC v1.1.1 cloud data management key control."
+    aliases: ["cdmc key control", "cloud data control"]
+    properties:
+      code:
+        type: STRING
+        description: "CDMC Key Control ID (e.g., CDMC-KC-05, CDMC-KC-14)"
+        key: true
+
+  regulation:
+    label: Regulation
+    description: "Statutory banking or breach-notification law governing bank assets."
+    aliases: ["law", "statute", "regulatory obligation", "texas law"]
+    properties:
+      code:
+        type: STRING
+        description: "Statutory code (TX-BCC-521.053, OCC-36HR, GLBA-SAFEGUARDS)"
+        key: true
+      name:
+        type: STRING
+        description: "Official statute name (e.g., Texas Identity Theft Enforcement and Protection Act)"
+      timeline:
+        type: STRING
+        description: "Mandatory regulator/consumer notification deadline"
+      trigger:
+        type: STRING
+        description: "Legal condition that triggers the breach notification obligation"
+
+relationships:
+  log_indicates_technique:
+    type: INDICATES
+    description: "Maps a raw telemetry LogEvent to the MITRE ATT&CK Technique it evidences."
+    from: { node: log_event }
+    to: { node: technique, min_count: 1 }
+
+  log_on_asset:
+    type: ON_ASSET
+    description: "Links a raw telemetry LogEvent to the targeted BankAsset."
+    from: { node: log_event }
+    to: { node: bank_asset, min_count: 1 }
+
+  asset_governed_by_regulation:
+    type: GOVERNED_BY
+    description: "Declares which statutory Regulations apply to a BankAsset."
+    from: { node: bank_asset }
+    to: { node: regulation, min_count: 1 }
+
+  mitigation_blocks_technique:
+    type: MITIGATES
+    description: "Defensive choke-point link from a Mitigation to an adversary Technique."
+    from: { node: mitigation }
+    to: { node: technique }
+
+  incident_observed_step:
+    type: OBSERVED_STEP
+    description: "Ordered attack-chain step (`step` integer) observed in an Incident."
+    from: { node: incident }
+    to: { node: technique }

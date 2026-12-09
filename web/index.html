@@ -1,0 +1,671 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>BreachContext — Embedded Relate Graph for Cyber Defense & CISO Audit</title>
+  <style>
+    :root {
+      --bg: #0b1120;
+      --panel: #111827;
+      --border: #1f2937;
+      --text: #e5e7eb;
+      --muted: #9ca3af;
+      --accent: #38bdf8;
+      --ok: #22c55e;
+      --warn: #f59e0b;
+      --danger: #ef4444;
+      --purple: #a78bfa;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+    }
+    header {
+      padding: 16px 28px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      background: #0f172a;
+    }
+    header h1 { margin: 0; font-size: 20px; color: #fff; }
+    header p { margin: 2px 0 0; font-size: 13px; color: var(--muted); }
+    .badge {
+      background: rgba(56, 189, 248, 0.14);
+      color: var(--accent);
+      border: 1px solid rgba(56, 189, 248, 0.35);
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 600;
+    }
+    .container { max-width: 1400px; margin: 0 auto; padding: 18px 24px 48px; }
+    .stats {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+      gap: 12px;
+      margin-bottom: 18px;
+    }
+    .stat-card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px 16px;
+    }
+    .stat-card .label { font-size: 12px; color: var(--muted); }
+    .stat-card .val { font-size: 24px; font-weight: 700; margin-top: 2px; color: #fff; }
+    .grid {
+      display: grid;
+      grid-template-columns: 0.95fr 1.25fr;
+      gap: 18px;
+    }
+    @media (max-width: 1020px) { .grid { grid-template-columns: 1fr; } }
+    .card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 18px;
+    }
+    .card h2 { margin: 0 0 10px; font-size: 16px; color: #fff; }
+    .btn-row { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }
+    button {
+      background: #1e293b;
+      color: var(--text);
+      border: 1px solid #334155;
+      padding: 8px 12px;
+      border-radius: 8px;
+      cursor: pointer;
+      font-size: 12.5px;
+      font-weight: 600;
+      transition: all 0.15s;
+    }
+    button:hover { border-color: var(--accent); color: #fff; }
+    button.primary { background: #0284c7; border-color: #38bdf8; color: #fff; }
+    button.success { background: #15803d; border-color: #22c55e; color: #fff; }
+    button.danger { background: #991b1b; border-color: #ef4444; color: #fff; }
+    select, input {
+      width: 100%;
+      background: #0f172a;
+      color: var(--text);
+      border: 1px solid #334155;
+      border-radius: 8px;
+      padding: 8px 10px;
+      font-size: 13px;
+      margin-bottom: 10px;
+    }
+    pre {
+      background: #090e1a;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 12px;
+      overflow: auto;
+      max-height: 440px;
+      font-size: 12px;
+      color: #cbd5e1;
+      margin: 0;
+    }
+    svg#graphCanvas {
+      width: 100%;
+      height: 470px;
+      background: #090e1a;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      user-select: none;
+    }
+    .graph-toolbar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 8px;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .inspector {
+      margin-top: 10px;
+      padding: 10px 12px;
+      background: #090e1a;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      font-size: 12px;
+      color: #cbd5e1;
+    }
+    .legend {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      margin-top: 8px;
+      font-size: 11px;
+      color: var(--muted);
+    }
+    .dot {
+      display: inline-block;
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      margin-right: 4px;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div>
+      <h1>BreachContext</h1>
+      <p>Embedded Relate Graph Memory connecting MITRE ATT&amp;CK, NIST 800-53, PCI DSS &amp; CDMC</p>
+    </div>
+    <span class="badge">Relate Single-File .rl Store</span>
+  </header>
+
+  <div class="container">
+    <div class="stats">
+      <div class="stat-card"><div class="label">Total Graph Nodes</div><div class="val" id="stNodes">-</div></div>
+      <div class="stat-card"><div class="label">Total Relationships</div><div class="val" id="stEdges">-</div></div>
+      <div class="stat-card"><div class="label">Controls Needing Review</div><div class="val" id="stGaps" style="color:var(--warn)">-</div></div>
+      <div class="stat-card"><div class="label">Controls Audit-Verified</div><div class="val" id="stVerified" style="color:var(--ok)">-</div></div>
+      <div class="stat-card"><div class="label">Incidents in Memory</div><div class="val" id="stIncidents" style="color:var(--accent)">-</div></div>
+    </div>
+
+    <div class="grid">
+      <div class="card">
+        <h2>4-Stage AI Defense &amp; CISO Audit Walkthrough</h2>
+        <label for="stage1Preset" style="font-size:12px;color:var(--muted);">Stage 1 Early Signal Preset:</label>
+        <select id="stage1Preset">
+          <option value="T1552.008|ASSET-AI-CHAT">Admin shared Linux host password in Microsoft Teams (T1552.008)</option>
+          <option value="T1552.001|ASSET-GIT-REPO">Developer pushed secret to Git Repo (T1552.001)</option>
+          <option value="T1190|ASSET-IAM-DIR">Unpatched Internet-Facing Portal (T1190)</option>
+        </select>
+        <div class="btn-row">
+          <button class="primary" onclick="runStage1()">1. Detect Latent Gap</button>
+          <button class="primary" onclick="runStage2()">2. Predict &amp; Block Attack</button>
+          <button class="primary" onclick="runStage3()">3. CISO Blast Radius</button>
+          <button class="success" onclick="runStage4()">4. Audit &amp; Learn</button>
+          <button class="danger" onclick="resetDemo()">Reset Store</button>
+        </div>
+        <div class="inspector" id="execSummary" style="margin-top:0;margin-bottom:10px;border-left:3px solid var(--accent);">
+          <strong>Agent &amp; CISO Briefing:</strong> Run Stages 1–4 to watch the agent parse raw logs (Teams, Linux, Snowflake, SIEM), query Relate's 4-framework graph, block exfiltration, and audit remediation.
+        </div>
+        <pre id="stageOutput">Click any stage above to query the embedded Relate (.rl) graph and highlight its active path on the right...</pre>
+      </div>
+
+      <div class="card">
+        <div class="graph-toolbar">
+          <h2 style="margin:0;">Interactive Context Graph (Click Node to Trace / Drag to Move)</h2>
+          <button onclick="clearFocus()">Show All Connected Nodes</button>
+        </div>
+        <svg id="graphCanvas" viewBox="0 0 820 470"></svg>
+        <div class="inspector" id="nodeInspector">
+          <strong>Node Inspector:</strong> Click any node (or run a Stage on the left) to highlight its exact relationships, edge labels, and framework details.
+        </div>
+        <div class="legend">
+          <span><i class="dot" style="background:#ef4444"></i>Incident</span>
+          <span><i class="dot" style="background:#f59e0b"></i>MITRE Technique</span>
+          <span><i class="dot" style="background:#22c55e"></i>Mitigation</span>
+          <span><i class="dot" style="background:#38bdf8"></i>NIST / PCI / CDMC</span>
+          <span><i class="dot" style="background:#a78bfa"></i>Policy / Asset / Regulation</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="card" style="margin-top:18px;">
+      <div class="graph-toolbar">
+        <h2 style="margin:0;">Ask BreachContext AI Agent (Natural Language → Ontology v1.1.0 → Relate Cypher)</h2>
+        <span class="badge">LLM + Deterministic Ontology Fallback</span>
+      </div>
+      <div class="btn-row" style="margin-bottom:10px;">
+        <button onclick="askPreset('Trace LOG-SNOWFLAKE-002 across MITRE, NIST, PCI DSS, CDMC, and Texas laws')">"Trace LOG-SNOWFLAKE-002 across MITRE, NIST, PCI DSS, CDMC &amp; Laws"</button>
+        <button onclick="askPreset('Where do NIST, PCI DSS, and CDMC overlap on Identity and Sensitive Data, and where are our gaps?')">"Where do NIST, PCI &amp; CDMC overlap and where are our gaps?"</button>
+        <button onclick="askPreset('Which disguised card table triggers Texas breach laws?')">"Which disguised card table triggers Texas breach laws?"</button>
+        <button onclick="askPreset('What is our top security choke point mitigation?')">"What is our top security choke point mitigation?"</button>
+        <button onclick="askPreset('Show hidden dependencies from Teams logs to regulations')">"Show hidden dependencies from Teams logs to regulations"</button>
+        <button onclick="askPreset('Which bank asset is the highest converged risk hotspot?')">"Which bank asset is the highest converged risk hotspot?"</button>
+      </div>
+      <div style="display:flex;gap:10px;align-items:flex-start;flex-wrap:wrap;">
+        <input id="nlQuestion" style="flex:2;min-width:260px;" value="Which disguised card table triggers Texas breach laws?" placeholder="Ask a security or CISO compliance question in plain English..." />
+        <input id="nlApiKey" type="password" style="flex:1;min-width:180px;" placeholder="Optional OpenAI / Gemini API Key (blank = Ontology Planner)" />
+        <button class="primary" style="white-space:nowrap;" onclick="askAgent()">Ask Agent</button>
+        <button class="success" style="white-space:nowrap;" onclick="runUiEval()">Run 10-Case Eval</button>
+      </div>
+      <div id="nlBusinessBox" class="inspector" style="margin-top:12px;border-left:3px solid var(--ok);font-size:13px;line-height:1.5;">
+        <strong>CISO / Business Answer:</strong> Click any question above or type your own to get an instant plain-English answer from Relate + Ontology v1.1.0 (1 click, no extra Cypher step needed).
+      </div>
+      <div id="nlTableWrap" style="margin-top:10px;overflow-x:auto;"></div>
+      <details style="margin-top:10px;">
+        <summary style="cursor:pointer;font-size:12px;color:var(--muted);">View Technical Trace (Ontology Matches, Generated Cypher &amp; Raw JSON)</summary>
+        <pre id="nlOutput" style="max-height:220px;">Ready.</pre>
+      </details>
+    </div>
+
+    <div class="card" style="margin-top:18px;">
+      <h2>Direct Relate Cypher Console (1-Click Judge Queries)</h2>
+      <div class="btn-row" style="margin-bottom:10px;">
+        <button onclick="setCypher('MATCH (l:LogEvent)-[:INDICATES]->(t:Technique)<-[:ADDRESSES]-(c) RETURN l.source_system AS log_source, t.code AS technique, labels(c)[0] AS framework, c.code AS control LIMIT 15')">Teams Log → 4 Frameworks</button>
+        <button onclick="setCypher('MATCH (a:BankAsset {code: \'ASSET-PAN-VAULT\'})-[:GOVERNED_BY]->(r:Regulation), (a)-[:PROTECTED_BY]->(c) RETURN a.name AS asset, collect(DISTINCT r.code) AS laws, collect(DISTINCT c.code) AS required_controls')">Disguised Snowflake Table → Laws</button>
+        <button onclick="setCypher('MATCH (i:Incident)-[s1:OBSERVED_STEP]->(t1:Technique {code: \'T1530\'}), (i)-[s2:OBSERVED_STEP]->(t2:Technique) WHERE s2.step = s1.step + 1 RETURN i.id AS past_incident, t1.code AS current, t2.code AS predicted_next, t2.name AS next_name')">Predict Next Attack Step</button>
+        <button onclick="setCypher('MATCH (c) WHERE (c:NistControl OR c:PciRequirement OR c:CdmcControl) AND c.audit_status = \'NEEDS_REVIEW\' RETURN labels(c)[0] AS framework, c.code AS control, c.audit_status AS status LIMIT 20')">Audit Open Control Gaps</button>
+        <button onclick="setCypher('MATCH (t:Technique)<-[:ADDRESSES]-(c) RETURN t.code AS technique, count(DISTINCT labels(c)[0]) AS frameworkCount, collect(DISTINCT labels(c)[0] + \':\' + c.code) AS mappedControls ORDER BY frameworkCount DESC LIMIT 10')">Hidden Cross-Framework Overlap</button>
+        <button onclick="setCypher('MATCH (m:Mitigation)-[:MITIGATES]->(t:Technique) WITH m, count(DISTINCT t) AS techniquesBlocked RETURN m.id AS mitigation, m.name AS name, techniquesBlocked ORDER BY techniquesBlocked DESC LIMIT 5')">Choke Points (Top Mitigations)</button>
+        <button onclick="setCypher('MATCH (le:LogEvent)-[:INDICATES]->(t:Technique), (le)-[:ON_ASSET]->(a:BankAsset)-[:GOVERNED_BY]->(r:Regulation) RETURN le.id AS logId, le.source_system AS source, t.id AS technique, a.code AS asset, collect(DISTINCT r.code) AS regulations ORDER BY le.id')">Hidden Log → Law Blast Radius</button>
+        <button onclick="setCypher('MATCH (a:BankAsset) OPTIONAL MATCH (a)<-[:AFFECTED_ASSET]-(i:Incident) OPTIONAL MATCH (a)<-[:ON_ASSET]-(le:LogEvent) OPTIONAL MATCH (a)-[:GOVERNED_BY]->(r:Regulation) RETURN a.code AS asset, count(DISTINCT i) AS incidents, count(DISTINCT le) AS logSignals, collect(DISTINCT r.code) AS regs ORDER BY logSignals DESC, incidents DESC')">Converged Risk Assets (Multi-Role)</button>
+      </div>
+      <div style="display:flex;gap:10px;align-items:flex-start;">
+        <input id="cypherInput" value="MATCH (i:Incident)-[:OBSERVED_STEP]->(t:Technique) RETURN i.id AS incident, t.code AS technique, t.name AS name LIMIT 15" />
+        <button class="primary" style="white-space:nowrap;" onclick="runCypher()">Run Cypher</button>
+      </div>
+      <pre id="cypherOutput" style="max-height:220px;">Ready.</pre>
+    </div>
+
+    <div class="card" style="margin-top:18px;">
+      <div class="graph-toolbar">
+        <h2 style="margin:0;">Semantic Grounding for AI Agents: Neo4j Ontology Graph Spec v1.1.0</h2>
+        <div style="display:flex;gap:6px;flex-wrap:wrap;">
+          <span class="badge" style="border-color:#38bdf8;color:#38bdf8;">Meaning: description, aliases</span>
+          <span class="badge" style="border-color:#22c55e;color:#22c55e;">Enforced: key, must_exist</span>
+          <span class="badge" style="border-color:#94a3b8;color:#94a3b8;">Descriptive: from/to, min_count, pattern</span>
+        </div>
+      </div>
+      <div class="grid" style="margin-top:10px;">
+        <div>
+          <table style="width:100%;border-collapse:collapse;font-size:12px;">
+            <thead>
+              <tr style="border-bottom:1px solid var(--border);color:var(--muted);text-align:left;">
+                <th style="padding:6px;">Agent Must Decide</th>
+                <th style="padding:6px;">Raw Schema Shows</th>
+                <th style="padding:6px;">Likely Agent Guess</th>
+                <th style="padding:6px;color:var(--accent);">Ontology v1.1.0 Says</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr style="border-bottom:1px solid var(--border);">
+                <td style="padding:6px;">Which label means <i>"disguised card table"</i>?</td>
+                <td style="padding:6px;"><code>BankAsset</code></td>
+                <td style="padding:6px;color:var(--warn);">Creates <code>:DatabaseTable</code></td>
+                <td style="padding:6px;"><code>aliases: ["disguised card table", "tbl_legacy_batch_09"]</code></td>
+              </tr>
+              <tr style="border-bottom:1px solid var(--border);">
+                <td style="padding:6px;">Is <i>"telemetry"</i> a <code>LogEvent</code>?</td>
+                <td style="padding:6px;"><code>LogEvent</code></td>
+                <td style="padding:6px;color:var(--warn);">Creates <code>:SiemAlert</code></td>
+                <td style="padding:6px;"><code>description</code> + <code>aliases: ["telemetry", "siem event"]</code></td>
+              </tr>
+              <tr style="border-bottom:1px solid var(--border);">
+                <td style="padding:6px;">Which property deduplicates an asset?</td>
+                <td style="padding:6px;"><code>code :: STRING</code></td>
+                <td style="padding:6px;color:var(--warn);">Matches on <code>name</code> &amp; duplicates</td>
+                <td style="padding:6px;"><code>key: true</code> on <code>code</code> (enforced KEY)</td>
+              </tr>
+              <tr>
+                <td style="padding:6px;">Must a log link to an asset &amp; technique?</td>
+                <td style="padding:6px;"><code>ON_ASSET</code>, <code>INDICATES</code></td>
+                <td style="padding:6px;color:var(--warn);">Leaves orphan <code>LogEvent</code></td>
+                <td style="padding:6px;"><code>min_count: 1</code> on <code>ON_ASSET</code> &amp; <code>INDICATES</code></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <div>
+          <pre id="ontologyYaml" style="max-height:240px;margin-top:0;">Loading BreachContext/ontology.yaml...</pre>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const COLOR_MAP = {
+      Incident: "#ef4444",
+      Technique: "#f59e0b",
+      Mitigation: "#22c55e",
+      DataComponent: "#10b981",
+      NistControl: "#38bdf8",
+      PciRequirement: "#0ea5e9",
+      CdmcControl: "#60a5fa",
+      PolicyRule: "#a78bfa",
+      BankAsset: "#c084fc",
+      Regulation: "#f472b6"
+    };
+
+    let graphData = { nodes: [], edges: [] };
+    let nodePos = {};
+    let activeKeys = null; // null means show all
+
+    async function refreshAll() {
+      const s = await fetch("/api/summary").then(r => r.json());
+      document.getElementById("stNodes").textContent = s.nodes;
+      document.getElementById("stEdges").textContent = s.edges;
+      document.getElementById("stGaps").textContent = s.controls_needing_review;
+      document.getElementById("stVerified").textContent = s.controls_verified;
+      document.getElementById("stIncidents").textContent = s.incidents_in_memory;
+      graphData = await fetch("/api/graph").then(r => r.json());
+      computePositions();
+      drawGraph();
+    }
+
+    function computePositions() {
+      const layers = {
+        Incident: 75,
+        BankAsset: 75,
+        Technique: 245,
+        Mitigation: 415,
+        DataComponent: 415,
+        NistControl: 575,
+        PciRequirement: 575,
+        CdmcControl: 575,
+        PolicyRule: 735,
+        Regulation: 735
+      };
+      const buckets = {};
+      graphData.nodes.forEach(n => {
+        const lx = layers[n.label] || 415;
+        buckets[lx] = buckets[lx] || [];
+        buckets[lx].push(n);
+      });
+      nodePos = {};
+      Object.entries(buckets).forEach(([lx, list]) => {
+        const step = 410 / (list.length + 1);
+        list.forEach((n, idx) => {
+          nodePos[n.key] = { x: Number(lx), y: 42 + step * (idx + 1) };
+        });
+      });
+    }
+
+    function drawGraph() {
+      const svg = document.getElementById("graphCanvas");
+      svg.innerHTML = "";
+
+      // Column headers
+      const headers = [
+        { x: 75, text: "Incidents & Assets" },
+        { x: 245, text: "MITRE Techniques" },
+        { x: 415, text: "Mitigations" },
+        { x: 575, text: "NIST / PCI / CDMC" },
+        { x: 735, text: "Policies & Laws" }
+      ];
+      headers.forEach(h => {
+        const ht = document.createElementNS("http://www.w3.org/2000/svg", "text");
+        ht.setAttribute("x", h.x); ht.setAttribute("y", 22);
+        ht.setAttribute("text-anchor", "middle");
+        ht.setAttribute("fill", "#94a3b8");
+        ht.setAttribute("font-size", "11");
+        ht.setAttribute("font-weight", "700");
+        ht.textContent = h.text;
+        svg.appendChild(ht);
+      });
+
+      const hasFocus = activeKeys !== null && activeKeys.size > 0;
+
+      // Draw edges
+      graphData.edges.forEach(e => {
+        const a = nodePos[e.source], b = nodePos[e.target];
+        if (!a || !b) return;
+        const highlighted = !hasFocus || (activeKeys.has(e.source) && activeKeys.has(e.target));
+        const line = document.createElementNS("http://www.w3.org/2000/svg", "line");
+        line.setAttribute("x1", a.x); line.setAttribute("y1", a.y);
+        line.setAttribute("x2", b.x); line.setAttribute("y2", b.y);
+        line.setAttribute("stroke", highlighted && hasFocus ? "#38bdf8" : "#334155");
+        line.setAttribute("stroke-width", highlighted && hasFocus ? "2.0" : "1.0");
+        line.setAttribute("opacity", highlighted ? (hasFocus ? "0.95" : "0.45") : "0.06");
+        svg.appendChild(line);
+
+        if (hasFocus && highlighted) {
+          const elbl = document.createElementNS("http://www.w3.org/2000/svg", "text");
+          elbl.setAttribute("x", (a.x + b.x) / 2);
+          elbl.setAttribute("y", (a.y + b.y) / 2 - 4);
+          elbl.setAttribute("text-anchor", "middle");
+          elbl.setAttribute("fill", "#7dd3fc");
+          elbl.setAttribute("font-size", "8.5");
+          elbl.textContent = e.rel_type;
+          svg.appendChild(elbl);
+        }
+      });
+
+      // Draw nodes (with click-to-focus and drag)
+      graphData.nodes.forEach(n => {
+        const p = nodePos[n.key];
+        if (!p) return;
+        const highlighted = !hasFocus || activeKeys.has(n.key);
+        const gEl = document.createElementNS("http://www.w3.org/2000/svg", "g");
+        gEl.style.cursor = "pointer";
+        gEl.setAttribute("opacity", highlighted ? "1.0" : "0.14");
+
+        const c = document.createElementNS("http://www.w3.org/2000/svg", "circle");
+        c.setAttribute("cx", p.x); c.setAttribute("cy", p.y);
+        c.setAttribute("r", highlighted && hasFocus ? 9 : 6.5);
+        c.setAttribute("fill", COLOR_MAP[n.label] || "#94a3b8");
+        c.setAttribute("stroke", highlighted && hasFocus ? "#fff" : "#0f172a");
+        c.setAttribute("stroke-width", highlighted && hasFocus ? "2" : "1.5");
+
+        const title = document.createElementNS("http://www.w3.org/2000/svg", "title");
+        title.textContent = `[${n.label}] ${n.key}: ${n.title} (${n.status || 'active'})`;
+        gEl.appendChild(title);
+
+        const lbl = document.createElementNS("http://www.w3.org/2000/svg", "text");
+        lbl.setAttribute("x", p.x + 11); lbl.setAttribute("y", p.y + 3.5);
+        lbl.setAttribute("fill", highlighted ? "#f1f5f9" : "#64748b");
+        lbl.setAttribute("font-size", highlighted && hasFocus ? "10.5" : "9");
+        lbl.setAttribute("font-weight", highlighted && hasFocus ? "700" : "400");
+        lbl.textContent = n.key;
+
+        gEl.appendChild(c);
+        gEl.appendChild(lbl);
+
+        // Drag + click handling
+        let moved = false;
+        gEl.addEventListener("mousedown", (ev) => {
+          ev.preventDefault();
+          moved = false;
+          const pt = svg.createSVGPoint();
+          const onMove = (mv) => {
+            moved = true;
+            pt.x = mv.clientX; pt.y = mv.clientY;
+            const ctm = svg.getScreenCTM().inverse();
+            const svgP = pt.matrixTransform(ctm);
+            nodePos[n.key] = { x: Math.max(20, Math.min(800, svgP.x)), y: Math.max(35, Math.min(455, svgP.y)) };
+            drawGraph();
+          };
+          const onUp = () => {
+            window.removeEventListener("mousemove", onMove);
+            window.removeEventListener("mouseup", onUp);
+            if (!moved) focusNode(n);
+          };
+          window.addEventListener("mousemove", onMove);
+          window.addEventListener("mouseup", onUp);
+        });
+
+        svg.appendChild(gEl);
+      });
+    }
+
+    function focusNode(n) {
+      const neighbors = new Set([n.key]);
+      const connectedEdges = [];
+      graphData.edges.forEach(e => {
+        if (e.source === n.key) { neighbors.add(e.target); connectedEdges.push(`${e.rel_type} -> ${e.target}`); }
+        if (e.target === n.key) { neighbors.add(e.source); connectedEdges.push(`${e.source} -[${e.rel_type}]->`); }
+      });
+      activeKeys = neighbors;
+      drawGraph();
+      document.getElementById("nodeInspector").innerHTML =
+        `<strong>[${n.label}] ${n.key}</strong> — ${n.title} <span style="color:var(--accent)">(${n.status || 'active'})</span><br>` +
+        `<span style="color:var(--muted)">Connected (${connectedEdges.length}):</span> ${connectedEdges.slice(0, 10).join(" | ")}`;
+    }
+
+    function clearFocus() {
+      activeKeys = null;
+      drawGraph();
+      document.getElementById("nodeInspector").innerHTML =
+        "<strong>Node Inspector:</strong> Showing all connected operational nodes. Click any node to focus its 1-hop neighborhood.";
+    }
+
+    async function runStage1() {
+      const [technique, asset] = document.getElementById("stage1Preset").value.split("|");
+      const res = await fetch("/api/stage1", {
+        method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ technique, asset })
+      }).then(r => r.json());
+      document.getElementById("stageOutput").textContent = JSON.stringify(res, null, 2);
+      const keys = new Set([technique, asset]);
+      (res.violated_and_mapped_controls || []).forEach(c => {
+        keys.add(c.code);
+        (c.policies || []).forEach(p => keys.add(p.split(" ")[0]));
+      });
+      activeKeys = keys;
+      drawGraph();
+      document.getElementById("nodeInspector").innerHTML =
+        `<strong>Stage 1 Active Path:</strong> Highlighting ${technique} on ${asset} and ${res.violated_and_mapped_controls.length} mapped NIST/PCI/CDMC controls.`;
+      document.getElementById("execSummary").innerHTML =
+        `<strong>Stage 1 — Early Warning:</strong> Raw log trace detected <b>${technique}</b> on <b>${asset}</b>. ` +
+        `Agent traced <b>${res.violated_and_mapped_controls.length}</b> mapped controls across NIST, PCI DSS &amp; CDMC before exploitation.`;
+    }
+
+    async function runStage2() {
+      const res = await fetch("/api/stage2", { method: "POST", body: "{}" }).then(r => r.json());
+      document.getElementById("stageOutput").textContent = JSON.stringify(res, null, 2);
+      const keys = new Set(res.observed_sequence || []);
+      keys.add(res.predicted_next_technique);
+      (res.matched_historical_incidents || []).forEach(m => keys.add(m.incident_id));
+      (res.mitre_mitigations_to_block || []).forEach(m => keys.add(m.code));
+      (res.cross_framework_blocking_controls || []).forEach(c => keys.add(c.code));
+      activeKeys = keys;
+      drawGraph();
+      document.getElementById("nodeInspector").innerHTML =
+        `<strong>Stage 2 Active Path:</strong> Predicted next step <b>${res.predicted_next_technique}</b> blocked via ${res.mitre_mitigations_to_block.length} MITRE mitigations & ${res.cross_framework_blocking_controls.length} controls.`;
+      document.getElementById("execSummary").innerHTML =
+        `<strong>Stage 2 — AI-Speed Defense:</strong> Matched live attack prefix against Relate incident memory → predicted <b>${res.predicted_next_technique}</b> (Exfiltration) and blocked it using <b>${res.mitre_mitigations_to_block.length}</b> MITRE mitigations.`;
+    }
+
+    async function runStage3() {
+      const res = await fetch("/api/stage3", { method: "POST", body: "{}" }).then(r => r.json());
+      document.getElementById("stageOutput").textContent = JSON.stringify(res, null, 2);
+      const keys = new Set([res.incident.id]);
+      (res.affected_assets || []).forEach(a => keys.add(a.code));
+      (res.exposed_control_gaps || []).forEach(g => keys.add(g.code));
+      (res.triggered_regulations || []).forEach(r => keys.add(r.code));
+      activeKeys = keys;
+      drawGraph();
+      document.getElementById("nodeInspector").innerHTML =
+        `<strong>Stage 3 Blast Radius:</strong> ${res.incident.id} exposed ${res.exposed_control_gaps.length} control gaps across ${res.affected_assets.length} assets & triggered ${res.triggered_regulations.length} regulations.`;
+      document.getElementById("execSummary").innerHTML =
+        `<strong>Stage 3 — CISO Root Cause &amp; Obligations:</strong> Password share + Admin-2 missing MFA + unclassified disguised Snowflake table <b>TBL_LEGACY_BATCH_09</b> → triggered <b>TX-BCC-521.053</b>, <b>OCC-36HR</b> &amp; <b>GLBA</b>.`;
+    }
+
+    async function runStage4() {
+      const res = await fetch("/api/stage4", { method: "POST", body: "{}" }).then(r => r.json());
+      document.getElementById("stageOutput").textContent = JSON.stringify(res, null, 2);
+      activeKeys = new Set(["INC-LIVE-2026-TX", "T1552.008", "T1078", "T1087", "T1530", "T1567", "ASSET-AI-CHAT"]);
+      await refreshAll();
+      document.getElementById("nodeInspector").innerHTML =
+        `<strong>Stage 4 Audit Complete:</strong> Gaps before=${res.gaps_before_remediation}, Gaps after=${res.gaps_after_remediation}. Learned incident INC-LIVE-2026-TX added to Relate memory.`;
+      document.getElementById("execSummary").innerHTML =
+        `<strong>Stage 4 — Audit Verified &amp; Learned:</strong> Remediated controls reduced open gaps from <b>${res.gaps_before_remediation} → ${res.gaps_after_remediation}</b> and saved <b>INC-LIVE-2026-TX</b> into Relate for future agents.`;
+    }
+
+    async function resetDemo() {
+      const res = await fetch("/api/reset", { method: "POST", body: "{}" }).then(r => r.json());
+      document.getElementById("stageOutput").textContent = JSON.stringify(res, null, 2);
+      activeKeys = null;
+      await refreshAll();
+      document.getElementById("execSummary").innerHTML =
+        `<strong>Store Reset:</strong> Restored initial <b>breachcontext.rl</b> state (${res.controls_needing_review} controls needing review, ${res.incidents_in_memory} historical incidents).`;
+    }
+
+    function setCypher(q) {
+      document.getElementById("cypherInput").value = q;
+      runCypher();
+    }
+
+    async function runCypher() {
+      const cypher = document.getElementById("cypherInput").value;
+      const res = await fetch("/api/cypher", {
+        method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ cypher })
+      }).then(r => r.json());
+      document.getElementById("cypherOutput").textContent = JSON.stringify(res, null, 2);
+    }
+
+    function askPreset(q) {
+      document.getElementById("nlQuestion").value = q;
+      askAgent();
+    }
+
+    function renderCleanTable(rows) {
+      if (!rows || rows.length === 0) return "";
+      const cols = Array.from(new Set(rows.flatMap(r => Object.keys(r))));
+      const esc = s => String(s ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+      const ths = cols.map(c => `<th style="padding:7px;border-bottom:1px solid var(--border);text-align:left;color:var(--accent);">${esc(c)}</th>`).join("");
+      const trs = rows.map(r => {
+        const tds = cols.map(c => {
+          const val = Array.isArray(r[c]) ? r[c].join(", ") : (r[c] ?? "");
+          return `<td style="padding:7px;border-bottom:1px solid var(--border);vertical-align:top;">${esc(val)}</td>`;
+        }).join("");
+        return `<tr>${tds}</tr>`;
+      }).join("");
+      return `<table style="width:100%;border-collapse:collapse;font-size:12px;background:#0b1120;border-radius:8px;overflow:hidden;"><thead><tr>${ths}</tr></thead><tbody>${trs}</tbody></table>`;
+    }
+
+    async function askAgent() {
+      const question = document.getElementById("nlQuestion").value;
+      const api_key = document.getElementById("nlApiKey").value;
+      const box = document.getElementById("nlBusinessBox");
+      const tableWrap = document.getElementById("nlTableWrap");
+      box.innerHTML = "<strong>Analyzing via Ontology v1.1.0 &amp; querying Relate...</strong>";
+      tableWrap.innerHTML = "";
+      const res = await fetch("/api/ask", {
+        method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ question, api_key })
+      }).then(r => r.json());
+      const escHtml = s => String(s ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+      const answerHtml = escHtml(res.business_answer || "No answer returned.")
+        .replace(/^### (.*)$/gm, "<h4 style='margin:10px 0 4px;color:var(--accent);'>$1</h4>")
+        .replace(/^## (.*)$/gm, "<h4 style='margin:10px 0 4px;color:var(--accent);'>$1</h4>")
+        .replace(/\*\*(.*?)\*\*/g, "<b>$1</b>")
+        .replace(/\n/g, "<br>");
+      box.innerHTML = `<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
+        <strong>CISO / Business Answer</strong>
+        <span class="badge">${res.mode || "ontology-planner"} · ${(res.clean_rows || []).length} result(s)</span>
+      </div><div>${answerHtml}</div>`;
+      tableWrap.innerHTML = renderCleanTable(res.clean_rows || []);
+      document.getElementById("nlOutput").textContent = JSON.stringify(res, null, 2);
+    }
+
+    async function runUiEval() {
+      const api_key = document.getElementById("nlApiKey").value;
+      const box = document.getElementById("nlBusinessBox");
+      const tableWrap = document.getElementById("nlTableWrap");
+      box.innerHTML = "<strong>Running 10-Case Golden Eval Suite against Relate...</strong> (takes ~5–15s if LLM key is active)";
+      tableWrap.innerHTML = "";
+      const res = await fetch("/api/eval", {
+        method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ api_key, use_judge: Boolean(api_key) })
+      }).then(r => r.json());
+      box.innerHTML = `<div style="display:flex;justify-content:space-between;align-items:center;">
+        <strong>Automated Evaluation Scorecard</strong>
+        <span class="badge" style="border-color:${res.failed === 0 ? 'var(--ok)' : 'var(--warn)'};color:${res.failed === 0 ? 'var(--ok)' : 'var(--warn)'};">${res.passed}/${res.total} PASSED</span>
+      </div>`;
+      tableWrap.innerHTML = renderCleanTable((res.cases || []).map(c => ({
+        Case: c.id,
+        Status: c.status,
+        Mode: c.mode,
+        Rows: c.rows,
+        JudgeScore: c.judge_score !== null ? `${c.judge_score}/10` : "Deterministic",
+        Issues: (c.issues || []).join("; ") || "None"
+      })));
+      document.getElementById("nlOutput").textContent = JSON.stringify(res, null, 2);
+    }
+
+    async function loadOntology() {
+      try {
+        const res = await fetch("/api/ontology").then(r => r.json());
+        document.getElementById("ontologyYaml").textContent = res.yaml || "Unavailable";
+      } catch (e) {
+        document.getElementById("ontologyYaml").textContent = "Failed to load ontology.yaml";
+      }
+    }
+
+    refreshAll();
+    loadOntology();
+  </script>
+</body>
+</html>

@@ -1,0 +1,14 @@
+{
+  "mcpServers": {
+    "breachcontext-relate": {
+      "command": "relate",
+      "args": [
+        "serve",
+        "--mcp",
+        "stdio",
+        "--database",
+        "C:\\Users\\ranjo\\OneDrive\\Desktop\\CDMC\\cdmc_pdf _to_json\\BreachContext\\data\\breachcontext_seed.rl"
+      ]
+    }
+  }
+}

@@ -1,0 +1,742 @@
+{
+  "tactics": [
+    {
+      "code": "TA0043",
+      "name": "Reconnaissance",
+      "shortname": "reconnaissance",
+      "url": "https://attack.mitre.org/tactics/TA0043"
+    },
+    {
+      "code": "TA0042",
+      "name": "Resource Development",
+      "shortname": "resource-development",
+      "url": "https://attack.mitre.org/tactics/TA0042"
+    },
+    {
+      "code": "TA0001",
+      "name": "Initial Access",
+      "shortname": "initial-access",
+      "url": "https://attack.mitre.org/tactics/TA0001"
+    },
+    {
+      "code": "TA0002",
+      "name": "Execution",
+      "shortname": "execution",
+      "url": "https://attack.mitre.org/tactics/TA0002"
+    },
+    {
+      "code": "TA0003",
+      "name": "Persistence",
+      "shortname": "persistence",
+      "url": "https://attack.mitre.org/tactics/TA0003"
+    },
+    {
+      "code": "TA0004",
+      "name": "Privilege Escalation",
+      "shortname": "privilege-escalation",
+      "url": "https://attack.mitre.org/tactics/TA0004"
+    },
+    {
+      "code": "TA0005",
+      "name": "Stealth",
+      "shortname": "stealth",
+      "url": "https://attack.mitre.org/tactics/TA0005"
+    },
+    {
+      "code": "TA0112",
+      "name": "Defense Impairment",
+      "shortname": "defense-impairment",
+      "url": "https://attack.mitre.org/tactics/TA0112"
+    },
+    {
+      "code": "TA0006",
+      "name": "Credential Access",
+      "shortname": "credential-access",
+      "url": "https://attack.mitre.org/tactics/TA0006"
+    },
+    {
+      "code": "TA0007",
+      "name": "Discovery",
+      "shortname": "discovery",
+      "url": "https://attack.mitre.org/tactics/TA0007"
+    },
+    {
+      "code": "TA0008",
+      "name": "Lateral Movement",
+      "shortname": "lateral-movement",
+      "url": "https://attack.mitre.org/tactics/TA0008"
+    },
+    {
+      "code": "TA0009",
+      "name": "Collection",
+      "shortname": "collection",
+      "url": "https://attack.mitre.org/tactics/TA0009"
+    },
+    {
+      "code": "TA0011",
+      "name": "Command and Control",
+      "shortname": "command-and-control",
+      "url": "https://attack.mitre.org/tactics/TA0011"
+    },
+    {
+      "code": "TA0010",
+      "name": "Exfiltration",
+      "shortname": "exfiltration",
+      "url": "https://attack.mitre.org/tactics/TA0010"
+    },
+    {
+      "code": "TA0040",
+      "name": "Impact",
+      "shortname": "impact",
+      "url": "https://attack.mitre.org/tactics/TA0040"
+    }
+  ],
+  "techniques": [
+    {
+      "code": "T1003",
+      "name": "OS Credential Dumping",
+      "description": "Adversaries may attempt to dump credentials to obtain account login and credential material, normally in the form of a hash or a clear text password. Credentials can be obtained from OS caches, memory, or structures.(Citation: Brining MimiKatz to Unix) Credentials can then be used to perform [Lateral Movement](https://attack.mitre.org/tactics/TA0008) and access restricted information.\n\nSeveral of the tools mentioned ",
+      "tactic_codes": [
+        "TA0006"
+      ],
+      "mitigations": [
+        "M1015",
+        "M1017",
+        "M1025",
+        "M1026",
+        "M1027",
+        "M1028",
+        "M1040",
+        "M1041",
+        "M1043"
+      ],
+      "detections": [
+        "Credential Dumping via Sensitive Memory and Registry Access Correlation"
+      ]
+    },
+    {
+      "code": "T1041",
+      "name": "Exfiltration Over C2 Channel",
+      "description": "Adversaries may steal data by exfiltrating it over an existing command and control channel. Stolen data is encoded into the normal communications channel using the same protocol as command and control communications.(Citation: C2 FRAMEWORKS)",
+      "tactic_codes": [
+        "TA0010"
+      ],
+      "mitigations": [
+        "M1031",
+        "M1057"
+      ],
+      "detections": [
+        "Detection Strategy for Exfiltration Over C2 Channel"
+      ]
+    },
+    {
+      "code": "T1059.001",
+      "name": "Command and Scripting Interpreter: PowerShell",
+      "description": "Adversaries may abuse PowerShell commands and scripts for execution. PowerShell is a powerful interactive command-line interface and scripting environment included in the Windows operating system.(Citation: TechNet PowerShell) PowerShell can also be installed on Linux and macOS.(Citation: Powershell installation) Adversaries can use PowerShell to perform a number of actions, including discovery of information and exe",
+      "tactic_codes": [
+        "TA0002"
+      ],
+      "mitigations": [
+        "M1026",
+        "M1038",
+        "M1042",
+        "M1045",
+        "M1049"
+      ],
+      "detections": [
+        "Abuse of PowerShell for Arbitrary Execution"
+      ]
+    },
+    {
+      "code": "T1078",
+      "name": "Valid Accounts",
+      "description": "Adversaries may obtain and abuse credentials of existing accounts as a means of gaining Initial Access, Persistence, Privilege Escalation, or Defense Evasion. Compromised credentials may be used to bypass access controls placed on various resources on systems within the network and may even be used for persistent access to remote systems and externally available services, such as VPNs, Outlook Web Access, network dev",
+      "tactic_codes": [
+        "TA0005",
+        "TA0003",
+        "TA0004",
+        "TA0001"
+      ],
+      "mitigations": [
+        "M1013",
+        "M1015",
+        "M1017",
+        "M1018",
+        "M1026",
+        "M1027",
+        "M1032",
+        "M1036"
+      ],
+      "detections": [
+        "Detection of Valid Account Abuse Across Platforms"
+      ]
+    },
+    {
+      "code": "T1087",
+      "name": "Account Discovery",
+      "description": "Adversaries may attempt to get a listing of valid accounts, usernames, or email addresses on a system or within a compromised environment. This information can help adversaries determine which accounts exist, which can aid in follow-on behavior such as brute-forcing, spear-phishing attacks, or account takeovers (e.g., [Valid Accounts](https://attack.mitre.org/techniques/T1078)).\n\nAdversaries may use several methods t",
+      "tactic_codes": [
+        "TA0007"
+      ],
+      "mitigations": [
+        "M1018",
+        "M1028"
+      ],
+      "detections": [
+        "Enumeration of User or Account Information Across Platforms"
+      ]
+    },
+    {
+      "code": "T1190",
+      "name": "Exploit Public-Facing Application",
+      "description": "Adversaries may attempt to exploit a weakness in an Internet-facing host or system to initially access a network. The weakness in the system can be a software bug, a temporary glitch, or a misconfiguration.\n\nExploited applications are often websites/web servers, but can also include databases (like SQL), standard services (like SMB or SSH), network device administration and management protocols (like SNMP and Smart I",
+      "tactic_codes": [
+        "TA0001"
+      ],
+      "mitigations": [
+        "M1016",
+        "M1026",
+        "M1030",
+        "M1035",
+        "M1037",
+        "M1048",
+        "M1050",
+        "M1051"
+      ],
+      "detections": [
+        "Exploit Public-Facing Application – multi-signal correlation (request → error → post-exploit process/egress)"
+      ]
+    },
+    {
+      "code": "T1486",
+      "name": "Data Encrypted for Impact",
+      "description": "Adversaries may encrypt data on target systems or on large numbers of systems in a network to interrupt availability to system and network resources. They can attempt to render stored data inaccessible by encrypting files or data on local and remote drives and withholding access to a decryption key. This may be done in order to extract monetary compensation from a victim in exchange for decryption or a decryption key",
+      "tactic_codes": [
+        "TA0040"
+      ],
+      "mitigations": [
+        "M1040",
+        "M1053"
+      ],
+      "detections": [
+        "Detection of Multi-Platform File Encryption for Impact"
+      ]
+    },
+    {
+      "code": "T1490",
+      "name": "Inhibit System Recovery",
+      "description": "Adversaries may delete or remove built-in data and turn off services designed to aid in the recovery of a corrupted system to prevent recovery.(Citation: Talos Olympic Destroyer 2018)(Citation: FireEye WannaCry 2017) This may deny access to available backups and recovery options.\n\nOperating systems may contain features that can help fix corrupted systems, such as a backup catalog, volume shadow copies, and automatic ",
+      "tactic_codes": [
+        "TA0040"
+      ],
+      "mitigations": [
+        "M1018",
+        "M1028",
+        "M1038",
+        "M1053"
+      ],
+      "detections": [
+        "Behavioral Detection for T1490 - Inhibit System Recovery"
+      ]
+    },
+    {
+      "code": "T1530",
+      "name": "Data from Cloud Storage",
+      "description": "Adversaries may access data from cloud storage.\n\nMany IaaS providers offer solutions for online data object storage such as Amazon S3, Azure Storage, and Google Cloud Storage. Similarly, SaaS enterprise platforms such as Office 365 and Google Workspace provide cloud-based document storage to users through services such as OneDrive and Google Drive, while SaaS application providers such as Slack, Confluence, Salesforc",
+      "tactic_codes": [
+        "TA0009"
+      ],
+      "mitigations": [
+        "M1018",
+        "M1022",
+        "M1032",
+        "M1037",
+        "M1041",
+        "M1047"
+      ],
+      "detections": [
+        "Multi-Platform Cloud Storage Exfiltration Behavior Chain"
+      ]
+    },
+    {
+      "code": "T1552.001",
+      "name": "Unsecured Credentials: Credentials In Files",
+      "description": "Adversaries may search local file systems and remote file shares for files containing insecurely stored credentials. These can be files created by users to store their own credentials, shared credential stores for a group of individuals, configuration files containing passwords for a system or service, or source code/binary files containing embedded passwords.\n\nIt is possible to extract passwords from backups or save",
+      "tactic_codes": [
+        "TA0006"
+      ],
+      "mitigations": [
+        "M1017",
+        "M1022",
+        "M1027",
+        "M1047"
+      ],
+      "detections": [
+        "Detect Access to Unsecured Credential Files Across Platforms"
+      ]
+    },
+    {
+      "code": "T1552.008",
+      "name": "Unsecured Credentials: Chat Messages",
+      "description": "Adversaries may directly collect unsecured credentials stored or passed through user communication services. Credentials may be sent and stored in user chat communication applications such as email, chat services like Slack or Teams, collaboration tools like Jira or Trello, and any other services that support user communication. Users may share various forms of credentials (such as usernames and passwords, API keys, ",
+      "tactic_codes": [
+        "TA0006"
+      ],
+      "mitigations": [
+        "M1017",
+        "M1047"
+      ],
+      "detections": [
+        "Detect Unsecured Credentials Shared in Chat Messages"
+      ]
+    },
+    {
+      "code": "T1565",
+      "name": "Data Manipulation",
+      "description": "Adversaries may insert, delete, or manipulate data in order to influence external outcomes or hide activity, thus threatening the integrity of the data.(Citation: Sygnia Elephant Beetle Jan 2022) By manipulating data, adversaries may attempt to affect a business process, organizational understanding, or decision making.\n\nThe type of modification and the impact it will have depends on the target application and proces",
+      "tactic_codes": [
+        "TA0040"
+      ],
+      "mitigations": [
+        "M1022",
+        "M1029",
+        "M1030",
+        "M1041"
+      ],
+      "detections": [
+        "Detection Strategy for Data Manipulation"
+      ]
+    },
+    {
+      "code": "T1567",
+      "name": "Exfiltration Over Web Service",
+      "description": "Adversaries may use an existing, legitimate external Web service to exfiltrate data rather than their primary command and control channel. Popular Web services acting as an exfiltration mechanism may give a significant amount of cover due to the likelihood that hosts within a network are already communicating with them prior to compromise. Firewall rules may also already exist to permit traffic to these services.\n\nWe",
+      "tactic_codes": [
+        "TA0010"
+      ],
+      "mitigations": [
+        "M1021",
+        "M1057"
+      ],
+      "detections": [
+        "Detection Strategy for Exfiltration Over Web Service"
+      ]
+    }
+  ],
+  "mitigations": [
+    {
+      "code": "M1013",
+      "name": "Application Developer Guidance",
+      "description": "Application Developer Guidance focuses on providing developers with the knowledge, tools, and best practices needed to write secure code, reduce vulnerabilities, and implement secure design principles. By integrating security throughout the software development lifecycle (SDLC), this mitigation aims"
+    },
+    {
+      "code": "M1015",
+      "name": "Active Directory Configuration",
+      "description": "Implement robust Active Directory (AD) configurations using group policies to secure user accounts, control access, and minimize the attack surface. AD configurations enable centralized control over account settings, logon policies, and permissions, reducing the risk of unauthorized access and later"
+    },
+    {
+      "code": "M1016",
+      "name": "Vulnerability Scanning",
+      "description": "Vulnerability scanning involves the automated or manual assessment of systems, applications, and networks to identify misconfigurations, unpatched software, or other security weaknesses. The process helps prioritize remediation efforts by classifying vulnerabilities based on risk and impact, reducin"
+    },
+    {
+      "code": "M1017",
+      "name": "User Training",
+      "description": "User Training involves educating employees and contractors on recognizing, reporting, and preventing cyber threats that rely on human interaction, such as phishing, social engineering, and other manipulative techniques. Comprehensive training programs create a human firewall by empowering users to b"
+    },
+    {
+      "code": "M1018",
+      "name": "User Account Management",
+      "description": "User Account Management involves implementing and enforcing policies for the lifecycle of user accounts, including creation, modification, and deactivation. Proper account management reduces the attack surface by limiting unauthorized access, managing account privileges, and ensuring accounts are us"
+    },
+    {
+      "code": "M1021",
+      "name": "Restrict Web-Based Content",
+      "description": "Restricting web-based content involves enforcing policies and technologies that limit access to potentially malicious websites, unsafe downloads, and unauthorized browser behaviors. This can include URL filtering, download restrictions, script blocking, and extension control to protect against explo"
+    },
+    {
+      "code": "M1022",
+      "name": "Restrict File and Directory Permissions",
+      "description": "Restricting file and directory permissions involves setting access controls at the file system level to limit which users, groups, or processes can read, write, or execute files. By configuring permissions appropriately, organizations can reduce the attack surface for adversaries seeking to access s"
+    },
+    {
+      "code": "M1025",
+      "name": "Privileged Process Integrity",
+      "description": "Privileged Process Integrity focuses on defending highly privileged processes (e.g., system services, antivirus, or authentication processes) from tampering, injection, or compromise by adversaries. These processes often interact with critical components, making them prime targets for techniques lik"
+    },
+    {
+      "code": "M1026",
+      "name": "Privileged Account Management",
+      "description": "Privileged Account Management focuses on implementing policies, controls, and tools to securely manage privileged accounts (e.g., SYSTEM, root, or administrative accounts). This includes restricting access, limiting the scope of permissions, monitoring privileged account usage, and ensuring accounta"
+    },
+    {
+      "code": "M1027",
+      "name": "Password Policies",
+      "description": "Set and enforce secure password policies for accounts to reduce the likelihood of unauthorized access. Strong password policies include enforcing password complexity, requiring regular password changes, and preventing password reuse. This mitigation can be implemented through the following measures:"
+    },
+    {
+      "code": "M1028",
+      "name": "Operating System Configuration",
+      "description": "Operating System Configuration involves adjusting system settings and hardening the default configurations of an operating system (OS) to mitigate adversary exploitation and prevent abuse of system functionality. Proper OS configurations address security vulnerabilities, limit attack surfaces, and e"
+    },
+    {
+      "code": "M1029",
+      "name": "Remote Data Storage",
+      "description": "Remote Data Storage focuses on moving critical data, such as security logs and sensitive files, to secure, off-host locations to minimize unauthorized access, tampering, or destruction by adversaries. By leveraging remote storage solutions, organizations enhance the protection of forensic evidence, "
+    },
+    {
+      "code": "M1030",
+      "name": "Network Segmentation",
+      "description": "Network segmentation involves dividing a network into smaller, isolated segments to control and limit the flow of traffic between devices, systems, and applications. By segmenting networks, organizations can reduce the attack surface, restrict lateral movement by adversaries, and protect critical as"
+    },
+    {
+      "code": "M1031",
+      "name": "Network Intrusion Prevention",
+      "description": "Use intrusion detection signatures to block traffic at network boundaries."
+    },
+    {
+      "code": "M1032",
+      "name": "Multi-factor Authentication",
+      "description": "Multi-Factor Authentication (MFA) enhances security by requiring users to provide at least two forms of verification to prove their identity before granting access. These factors typically include:\n\n- *Something you know*: Passwords, PINs.\n- *Something you have*: Physical tokens, smartphone authenti"
+    },
+    {
+      "code": "M1035",
+      "name": "Limit Access to Resource Over Network",
+      "description": "Restrict access to network resources, such as file shares, remote systems, and services, to only those users, accounts, or systems with a legitimate business requirement. This can include employing technologies like network concentrators, RDP gateways, and zero-trust network access (ZTNA) models, al"
+    },
+    {
+      "code": "M1036",
+      "name": "Account Use Policies",
+      "description": "Account Use Policies help mitigate unauthorized access by configuring and enforcing rules that govern how and when accounts can be used. These policies include enforcing account lockout mechanisms, restricting login times, and setting inactivity timeouts. Proper configuration of these policies reduc"
+    },
+    {
+      "code": "M1037",
+      "name": "Filter Network Traffic",
+      "description": "Employ network appliances and endpoint software to filter ingress, egress, and lateral network traffic. This includes protocol-based filtering, enforcing firewall rules, and blocking or restricting traffic based on predefined conditions to limit adversary movement and data exfiltration. This mitigat"
+    },
+    {
+      "code": "M1038",
+      "name": "Execution Prevention",
+      "description": "Prevent the execution of unauthorized or malicious code on systems by implementing application control, script blocking, and other execution prevention mechanisms. This ensures that only trusted and authorized code is executed, reducing the risk of malware and unauthorized actions. This mitigation c"
+    },
+    {
+      "code": "M1040",
+      "name": "Behavior Prevention on Endpoint",
+      "description": "Behavior Prevention on Endpoint refers to the use of technologies and strategies to detect and block potentially malicious activities by analyzing the behavior of processes, files, API calls, and other endpoint events. Rather than relying solely on known signatures, this approach leverages heuristic"
+    },
+    {
+      "code": "M1041",
+      "name": "Encrypt Sensitive Information",
+      "description": "Protect sensitive information at rest, in transit, and during processing by using strong encryption algorithms. Encryption ensures the confidentiality and integrity of data, preventing unauthorized access or tampering. This mitigation can be implemented through the following measures:\n\nEncrypt Data "
+    },
+    {
+      "code": "M1042",
+      "name": "Disable or Remove Feature or Program",
+      "description": "Disable or remove unnecessary and potentially vulnerable software, features, or services to reduce the attack surface and prevent abuse by adversaries. This involves identifying software or features that are no longer needed or that could be exploited and ensuring they are either removed or properly"
+    },
+    {
+      "code": "M1043",
+      "name": "Credential Access Protection",
+      "description": "Credential Access Protection focuses on implementing measures to prevent adversaries from obtaining credentials, such as passwords, hashes, tokens, or keys, that could be used for unauthorized access. This involves restricting access to credential storage mechanisms, hardening configurations to bloc"
+    },
+    {
+      "code": "M1045",
+      "name": "Code Signing",
+      "description": "Code Signing is a security process that ensures the authenticity and integrity of software by digitally signing executables, scripts, and other code artifacts. It prevents untrusted or malicious code from executing by verifying the digital signatures against trusted sources. Code signing protects ag"
+    },
+    {
+      "code": "M1047",
+      "name": "Audit",
+      "description": "Auditing is the process of recording activity and systematically reviewing and analyzing the activity and system configurations. The primary purpose of auditing is to detect anomalies and identify potential threats or weaknesses in the environment. Proper auditing configurations can also help to mee"
+    },
+    {
+      "code": "M1048",
+      "name": "Application Isolation and Sandboxing",
+      "description": "Application Isolation and Sandboxing refers to the technique of restricting the execution of code to a controlled and isolated environment (e.g., a virtual environment, container, or sandbox). This method prevents potentially malicious code from affecting the rest of the system or network by limitin"
+    },
+    {
+      "code": "M1049",
+      "name": "Antivirus/Antimalware",
+      "description": "Antivirus/Antimalware solutions utilize signatures, heuristics, and behavioral analysis to detect, block, and remediate malicious software, including viruses, trojans, ransomware, and spyware. These solutions continuously monitor endpoints and systems for known malicious patterns and suspicious beha"
+    },
+    {
+      "code": "M1050",
+      "name": "Exploit Protection",
+      "description": "Deploy capabilities that detect, block, and mitigate conditions indicative of software exploits. These capabilities aim to prevent exploitation by addressing vulnerabilities, monitoring anomalous behaviors, and applying exploit-mitigation techniques to harden systems and software.\n\nOperating System "
+    },
+    {
+      "code": "M1051",
+      "name": "Update Software",
+      "description": "Software updates ensure systems are protected against known vulnerabilities by applying patches and upgrades provided by vendors. Regular updates reduce the attack surface and prevent adversaries from exploiting known security gaps. This includes patching operating systems, applications, drivers, an"
+    },
+    {
+      "code": "M1053",
+      "name": "Data Backup",
+      "description": "Data Backup involves taking and securely storing backups of data from end-user systems and critical servers. It ensures that data remains available in the event of system compromise, ransomware attacks, or other disruptions. Backup processes should include hardening backup systems, implementing secu"
+    },
+    {
+      "code": "M1057",
+      "name": "Data Loss Prevention",
+      "description": "Data Loss Prevention (DLP) involves implementing strategies and technologies to identify, categorize, monitor, and control the movement of sensitive data within an organization. This includes protecting data formats indicative of Personally Identifiable Information (PII), intellectual property, or f"
+    }
+  ],
+  "data_components": [],
+  "nist_controls": [
+    {
+      "code": "AC-2",
+      "title": "Account Management",
+      "family": "Access Control",
+      "statement": "a. Define and document the types of accounts allowed and specifically prohibited for use within the system; b. Assign account managers; c. Require [Assignment: organization-defined prerequisites and criteria] for group and role membership; d. Specify: 1. Authorized users of the system; 2. Group and role membership; and 3. Access authorizations (i.e., privileges) and [Assignment"
+    },
+    {
+      "code": "AC-3",
+      "title": "Access Enforcement",
+      "family": "Access Control",
+      "statement": "Enforce approved authorizations for logical access to information and system resources in accordance with applicable access control policies."
+    },
+    {
+      "code": "AC-6",
+      "title": "Least Privilege",
+      "family": "Access Control",
+      "statement": "Employ the principle of least privilege, allowing only authorized accesses for users (or processes acting on behalf of users) that are necessary to accomplish assigned organizational tasks."
+    },
+    {
+      "code": "AU-6",
+      "title": "Audit Record Review, Analysis, And Reporting",
+      "family": "Audit And Accountability",
+      "statement": "a. Review and analyze system audit records [Assignment: organization-defined frequency] for indications of [Assignment: organization-defined inappropriate or unusual activity] and the potential impact of the inappropriate or unusual activity; b. Report findings to [Assignment: organization-defined personnel or roles]; and c. Adjust the level of audit record review, analysis, an"
+    },
+    {
+      "code": "AU-9",
+      "title": "Protection Of Audit Information",
+      "family": "Audit And Accountability",
+      "statement": "a. Protect audit information and audit logging tools from unauthorized access, modification, and deletion; and b. Alert [Assignment: organization-defined personnel or roles] upon detection of unauthorized access, modification, or deletion of audit information."
+    },
+    {
+      "code": "CM-5",
+      "title": "Access Restrictions For Change",
+      "family": "Configuration Management",
+      "statement": "Define, document, approve, and enforce physical and logical access restrictions associated with changes to the system."
+    },
+    {
+      "code": "CM-7",
+      "title": "Least Functionality",
+      "family": "Configuration Management",
+      "statement": "a. Configure the system to provide only [Assignment: organization-defined mission essential capabilities]; and b. Prohibit or restrict the use of the following functions, ports, protocols, software, and/or services: [Assignment: organization-defined prohibited or restricted functions, system ports, protocols, software, and/or services]."
+    },
+    {
+      "code": "CP-9",
+      "title": "System Backup",
+      "family": "Contingency Planning",
+      "statement": "a. Conduct backups of user-level information contained in [Assignment: organization-defined system components] [Assignment: organization-defined frequency consistent with recovery time and recovery point objectives]; b. Conduct backups of system-level information contained in the system [Assignment: organization-defined frequency consistent with recovery time and recovery point"
+    },
+    {
+      "code": "IA-2",
+      "title": "Identification And Authentication (Organizational Users)",
+      "family": "Identification And Authentication",
+      "statement": "Uniquely identify and authenticate organizational users and associate that unique identification with processes acting on behalf of those users."
+    },
+    {
+      "code": "IA-5",
+      "title": "Authenticator Management",
+      "family": "Identification And Authentication",
+      "statement": "Manage system authenticators by: a. Verifying, as part of the initial authenticator distribution, the identity of the individual, group, role, service, or device receiving the authenticator; b. Establishing initial authenticator content for any authenticators issued by the organization; c. Ensuring that authenticators have sufficient strength of mechanism for their intended use"
+    },
+    {
+      "code": "IR-4",
+      "title": "Incident Handling",
+      "family": "Incident Response",
+      "statement": "a. Implement an incident handling capability for incidents that is consistent with the incident response plan and includes preparation, detection and analysis, containment, eradication, and recovery; b. Coordinate incident handling activities with contingency planning activities; c. Incorporate lessons learned from ongoing incident handling activities into incident response pro"
+    },
+    {
+      "code": "IR-6",
+      "title": "Incident Reporting",
+      "family": "Incident Response",
+      "statement": "a. Require personnel to report suspected incidents to the organizational incident response capability within [Assignment: organization-defined time period]; and b. Report incident information to [Assignment: organization-defined authorities]."
+    },
+    {
+      "code": "RA-5",
+      "title": "Vulnerability Monitoring And Scanning",
+      "family": "Risk Assessment",
+      "statement": "a. Monitor and scan for vulnerabilities in the system and hosted applications [Assignment: organization-defined frequency and/or randomly in accordance with organization-defined process] and when new vulnerabilities potentially affecting the system are identified and reported; b. Employ vulnerability monitoring tools and techniques that facilitate interoperability among tools a"
+    },
+    {
+      "code": "SA-11",
+      "title": "Developer Testing And Evaluation",
+      "family": "System And Services Acquisition",
+      "statement": "Require the developer of the system, system component, or system service, at all post-design stages of the system development life cycle, to: a. Develop and implement a plan for ongoing security and privacy control assessments; b. Perform [Selection (one or more): unit; integration; system; regression] testing/evaluation [Assignment: organization-defined frequency] at [Assignme"
+    },
+    {
+      "code": "SC-7",
+      "title": "Boundary Protection",
+      "family": "System And Communications Protection",
+      "statement": "a. Monitor and control communications at the external managed interfaces to the system and at key internal managed interfaces within the system; b. Implement subnetworks for publicly accessible system components that are [Selection: physically; logically] separated from internal organizational networks; and c. Connect to external networks or systems only through managed interfa"
+    },
+    {
+      "code": "SC-28",
+      "title": "Protection Of Information At Rest",
+      "family": "System And Communications Protection",
+      "statement": "Protect the [Selection (one or more): confidentiality; integrity] of the following information at rest: [Assignment: organization-defined information at rest]."
+    },
+    {
+      "code": "SI-2",
+      "title": "Flaw Remediation",
+      "family": "System And Information Integrity",
+      "statement": "a. Identify, report, and correct system flaws; b. Test software and firmware updates related to flaw remediation for effectiveness and potential side effects before installation; c. Install security-relevant software and firmware updates within [Assignment: organization-defined time period] of the release of the updates; and d. Incorporate flaw remediation into the organization"
+    },
+    {
+      "code": "SI-4",
+      "title": "System Monitoring",
+      "family": "System And Information Integrity",
+      "statement": "a. Monitor the system to detect: 1. Attacks and indicators of potential attacks in accordance with the following monitoring objectives: [Assignment: organization-defined monitoring objectives]; and 2. Unauthorized local, network, and remote connections; b. Identify unauthorized use of the system through the following techniques and methods: [Assignment: organization-defined tec"
+    },
+    {
+      "code": "SI-7",
+      "title": "Software, Firmware, And Information Integrity",
+      "family": "System And Information Integrity",
+      "statement": "a. Employ integrity verification tools to detect unauthorized changes to the following software, firmware, and information: [Assignment: organization-defined software, firmware, and information]; and b. Take the following actions when unauthorized changes to the software, firmware, and information are detected: [Assignment: organization-defined actions]."
+    }
+  ],
+  "pci_requirements": [
+    {
+      "code": "3.5.1",
+      "requirement_num": 3,
+      "text": "3.5.1 PAN is rendered unreadable anywhere it is stored\nby using any of the following approaches:\n• One-way hashes based on strong cryptography of\nthe entire PAN.\n• Truncation (hashing cannot be used to replace the\ntruncated segment of PAN).\n– If hashed and truncated versions of the same\nPAN, or different truncation formats of the same\nPAN, are present in an environment, additio",
+      "objective": "Cleartext PAN cannot be read from storage media."
+    },
+    {
+      "code": "4.2.1",
+      "requirement_num": 4,
+      "text": "4.2.1 Strong cryptography and security protocols\nare implemented as follows to safeguard PAN\nduring transmission over open, public networks:\n• Only trusted keys and certificates are accepted.\n• Certificates used to safeguard PAN during\ntransmission over open, public networks are\nconfirmed as valid and are not expired or\nrevoked. This bullet is a best practice until its\neffectiv",
+      "objective": "Cleartext PAN cannot be read or intercepted from\nany transmissions over open, public networks."
+    },
+    {
+      "code": "6.3.2",
+      "requirement_num": 6,
+      "text": "6.3.2 An inventory of bespoke and custom software,\nand third-party software components incorporated\ninto bespoke and custom software is maintained to\nfacilitate vulnerability and patch management.",
+      "objective": "Known vulnerabilities in third-party software\ncomponents cannot be exploited in bespoke and\ncustom software."
+    },
+    {
+      "code": "6.3.3",
+      "requirement_num": 6,
+      "text": "6.3.3 All system components are protected from\nknown vulnerabilities by installing applicable\nsecurity patches/updates as follows:\n• Patches/updates for critical vulnerabilities\n(identified according to the risk ranking process\nat Requirement 6.3.1) are installed within one\nmonth of release.\n• All other applicable security patches/updates are\ninstalled within an appropriate tim",
+      "objective": "System components cannot be compromised via\nthe exploitation of a known vulnerability.\nIt is recommended that the entity complete a targeted"
+    },
+    {
+      "code": "7.2.4",
+      "requirement_num": 7,
+      "text": "7.2.4 All user accounts and related access\nprivileges, including third-party/vendor accounts, are\nreviewed as follows:\n• At least once every six months.\n• To ensure user accounts and access remain\nappropriate based on job function.\n• Any inappropriate access is addressed.\n• Management acknowledges that access\nremains appropriate.",
+      "objective": "Account privilege assignments are verified\nperiodically by management as correct, and\nnonconformities are remediated."
+    },
+    {
+      "code": "8.3.2",
+      "requirement_num": 8,
+      "text": "8.3.2 Strong cryptography is used to render all\nauthentication factors unreadable during\ntransmission and storage on all system\ncomponents.",
+      "objective": "Cleartext authentication factors cannot be obtained,\nderived, or reused from the interception of\ncommunications or from stored data."
+    },
+    {
+      "code": "8.3.4",
+      "requirement_num": 8,
+      "text": "8.3.4 Invalid authentication attempts are limited by:\n• Locking out the user ID after not more than 10\nattempts.\n• Setting the lockout duration to a minimum of 30\nminutes or until the user’s identity is confirmed.",
+      "objective": "An authentication factor cannot be guessed in a\nbrute force, online attack."
+    },
+    {
+      "code": "10.2.1",
+      "requirement_num": 10,
+      "text": "10.2.1 Audit logs are enabled and active for all\nsystem components and cardholder data.",
+      "objective": "Records of all activities affecting system\ncomponents and cardholder data are captured."
+    },
+    {
+      "code": "11.3.2",
+      "requirement_num": 11,
+      "text": "11.3.2 External vulnerability scans are performed as\nfollows:\n• At least once every three months.\n• By a PCI SSC Approved Scanning Vendor\n(ASV).\n• Vulnerabilities are resolved and ASV Program\nGuide requirements for a passing scan are met.\n• Rescans are performed as needed to confirm\nthat vulnerabilities are resolved per the ASV\nProgram Guide requirements for a passing\nscan.",
+      "objective": "This requirement is not eligible for the customized\napproach."
+    },
+    {
+      "code": "11.5.1.1",
+      "requirement_num": 11,
+      "text": "11.5.1.1 Additional requirement for service\nproviders only: Intrusion-detection and/or\nintrusion-prevention techniques detect, alert\non/prevent, and address covert malware\ncommunication channels.",
+      "objective": "Mechanisms are in place to detect and alert/prevent\ncovert communications with command-and-control\nsystems. Alerts generated by these mechanisms\nare responded to by personnel, or by automated\nmeans that ensure that such communications are\nb"
+    },
+    {
+      "code": "12.10.1",
+      "requirement_num": 12,
+      "text": "12.10.1 An incident response plan exists and is\nready to be activated in the event of a suspected or\nconfirmed security incident. The plan includes, but is\nnot limited to:\n• Roles, responsibilities, and communication and\ncontact strategies in the event of a suspected or\nconfirmed security incident, including notification\nof payment brands and acquirers, at a minimum.\n• Incident",
+      "objective": "A comprehensive incident response plan that meets\ncard brand expectations is maintained."
+    },
+    {
+      "code": "12.10.7",
+      "requirement_num": 12,
+      "text": "12.10.7 Incident response procedures are in place,\nto be initiated upon the detection of stored PAN\nanywhere it is not expected, and include:\n• Determining what to do if PAN is discovered\noutside the CDE, including its retrieval, secure\ndeletion, and/or migration into the currently\ndefined CDE, as applicable.\n• Identifying whether sensitive authentication data\nis stored with PA",
+      "objective": "Processes are in place to quickly respond, analyze,\nand address situations in the event that cleartext\nPAN is detected where it is not expected."
+    }
+  ],
+  "cdmc_controls": [
+    {
+      "code": "CDMC-KC-01",
+      "name": "Data Control Compliance",
+      "scope": "Sensitive data",
+      "description": "Data Control Compliance must be monitored for all data assets containing sensitive data via metrics and automated notifications. The metrics must be calculated from the extent of implementation of the CDMC Key Controls specified in subsequent sections."
+    },
+    {
+      "code": "CDMC-KC-04",
+      "name": "Data Sovereignty And Cross-Border Movement",
+      "scope": "Sensitive data",
+      "description": "The Data Sovereignty and Cross-Border Movement of sensitive data must be recorded, auditable and controlled according to defined policy."
+    },
+    {
+      "code": "CDMC-KC-05",
+      "name": "Cataloging",
+      "scope": "All data",
+      "description": "Cataloging must be automated for all data at the point of creation or ingestion, with consistency across all environments."
+    },
+    {
+      "code": "CDMC-KC-06",
+      "name": "Classification",
+      "scope": "Personal data",
+      "description": "Classification must be automated for all data at the point of creation or ingestion and must be always on.\n\n• Personally Identifiable Information auto-discovery\n\n• information sensitivity classification auto-discovery\n\n• Material Non-Public Information (MNPI) auto-discovery\n\n• Client identifiable information auto-discovery\n\n• Organization-defined classificat"
+    },
+    {
+      "code": "CDMC-KC-07",
+      "name": "Entitlements And Access For Sensitive Data",
+      "scope": "Sensitive data",
+      "description": "1. Entitlements and Access for Sensitive Data must default to creator and owner until explicitly and authoritatively granted.\n\n2. Access must be tracked for all sensitive data."
+    },
+    {
+      "code": "CDMC-KC-09",
+      "name": "Security Controls",
+      "scope": "Sensitive data",
+      "description": "1. Appropriate Security Controls must be enabled for sensitive data.\n\n2. Security control evidence must be recorded in the data catalog for all sensitive data."
+    },
+    {
+      "code": "CDMC-KC-11",
+      "name": "Data Retention, Archiving And Purging",
+      "scope": "All data",
+      "description": "Data Retention, Archiving, and Purging must be managed according to a defined retention schedule."
+    },
+    {
+      "code": "CDMC-KC-12",
+      "name": "Data Quality Measurement",
+      "scope": "Sensitive data",
+      "description": "Data Quality Measurement must be enabled for sensitive data with metrics distributed when available."
+    },
+    {
+      "code": "CDMC-KC-14",
+      "name": "Data Lineage",
+      "scope": "Sensitive data",
+      "description": "Data lineage information must be available for all sensitive data. This must at a minimum include the source from which the data was ingested or in which it was created in a cloud environment."
+    },
+    {
+      "code": "CDMC-SUB-3.1.3",
+      "name": "Access And Entitlement Tracking Is Automated",
+      "scope": "Cloud Data Management",
+      "description": "Data entitlements are controlled by rights and obligations formalized in licenses, contracts, laws and regulations, business policies, codes of data ethics and data classifications. Providing proof of authorized data usage requires evidence that demonstrates compliance with such rights and obligations. The evidence is especially important when collaborating "
+    },
+    {
+      "code": "CDMC-SUB-4.1.3",
+      "name": "Data Obfuscation Techniques Are Defined And Applied",
+      "scope": "Cloud Data Management",
+      "description": "An organization derives information from all kinds of data to operate and drive business. For organizations that interact with customers and other organizations, much of the data is sensitive or proprietary—or both. It is essential to implement security and privacy measures that protect the interest of data consumers and custodians of the data. In contempora"
+    }
+  ]
+}

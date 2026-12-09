@@ -1,0 +1,247 @@
+{
+  "organization": {
+    "name": "Synthetic US Commercial Bank",
+    "jurisdiction": "Texas, United States",
+    "sector": "Financial Services / Retail & Commercial Banking"
+  },
+  "regulations": [
+    {
+      "code": "TX-BCC-521.053",
+      "name": "Texas Identity Theft Enforcement and Protection Act (Tex. Bus. & Com. Code § 521.053)",
+      "trigger": "Unauthorized acquisition of unencrypted sensitive personal information (PII/PAN).",
+      "timeline": "Notify affected individuals without unreasonable delay (no later than 60 days); notify Texas Attorney General within 30 days if >= 250 Texas residents affected."
+    },
+    {
+      "code": "OCC-36HR",
+      "name": "Federal Banking Agencies Computer-Security Incident Notification Rule (12 CFR Part 53)",
+      "trigger": "Notification incident that materially disrupts or degrades banking operations or compromises sensitive customer data.",
+      "timeline": "Notify primary federal regulator (OCC/FDIC/FRB) as soon as possible and no later than 36 hours after determination."
+    },
+    {
+      "code": "GLBA-SAFEGUARDS",
+      "name": "GLBA Safeguards Rule (16 CFR Part 314)",
+      "trigger": "Failure to protect customer financial information confidentiality, integrity, or availability.",
+      "timeline": "FTC notification within 30 days for breaches affecting >= 500 consumers."
+    }
+  ],
+  "bank_assets": [
+    {
+      "code": "ASSET-AI-CHAT",
+      "name": "Enterprise AI Coding & Chat Workspace",
+      "tier": "Tier-2 Productivity",
+      "data_classification": "Internal / Secret-Risk",
+      "governed_by_regs": ["GLBA-SAFEGUARDS"],
+      "governed_by_controls": ["IA-5", "SA-11", "CDMC-KC-09"]
+    },
+    {
+      "code": "ASSET-GIT-REPO",
+      "name": "Core Banking API Git Repository",
+      "tier": "Tier-1 Engineering",
+      "data_classification": "Confidential",
+      "governed_by_regs": ["GLBA-SAFEGUARDS"],
+      "governed_by_controls": ["SA-11", "CM-5", "6.3.3", "CDMC-KC-09"]
+    },
+    {
+      "code": "ASSET-IAM-DIR",
+      "name": "Enterprise Identity & Privileged Access Directory (Admin-1 MFA / Admin-2 No-MFA)",
+      "tier": "Tier-0 Identity",
+      "data_classification": "Restricted",
+      "governed_by_regs": ["OCC-36HR", "GLBA-SAFEGUARDS"],
+      "governed_by_controls": ["AC-2", "AC-6", "IA-2", "8.3.4", "8.4.2", "CDMC-KC-07"]
+    },
+    {
+      "code": "ASSET-PAN-VAULT",
+      "name": "Unclassified Disguised Card Table (tbl_legacy_batch_09)",
+      "tier": "Tier-0 Shadow CDE",
+      "data_classification": "Unclassified (Contains Hidden Customer PAN)",
+      "governed_by_regs": ["TX-BCC-521.053", "OCC-36HR", "GLBA-SAFEGUARDS"],
+      "governed_by_controls": ["SC-28", "3.5.1", "12.10.7", "CDMC-KC-05", "CDMC-KC-06", "CDMC-KC-09", "CDMC-SUB-4.1.3"]
+    },
+    {
+      "code": "ASSET-SIEM-LOGS",
+      "name": "Central SIEM & Immutable Audit Log Store",
+      "tier": "Tier-1 Security",
+      "data_classification": "Confidential",
+      "governed_by_regs": ["OCC-36HR", "GLBA-SAFEGUARDS"],
+      "governed_by_controls": ["AU-6", "AU-9", "10.2.1", "CDMC-KC-01"]
+    }
+  ],
+  "policies": [
+    {
+      "code": "POL-NO-CRED-SHARE",
+      "name": "Zero Password & Token Sharing Policy",
+      "description": "Passwords and API tokens must never be shared in AI chats, emails, or Git; automated secret scanning and rotation must be enforced.",
+      "status": "VIOLATED",
+      "enforces": ["IA-5", "8.3.2", "6.3.3", "CDMC-KC-09"]
+    },
+    {
+      "code": "POL-DATA-CLASS",
+      "name": "Mandatory Data Cataloging & Classification Policy",
+      "description": "All tables and datasets must be cataloged and auto-classified at creation; unclassified tables containing PAN/PII fail to inherit encryption/tokenization.",
+      "status": "VIOLATED",
+      "enforces": ["SC-28", "3.5.1", "12.10.7", "CDMC-KC-05", "CDMC-KC-06", "CDMC-SUB-4.1.3"]
+    },
+    {
+      "code": "POL-MFA-ALL-ADMINS",
+      "name": "Universal MFA & Least-Privilege Admin Policy",
+      "description": "All administrative accounts (no exceptions—Admin-1 and Admin-2 alike) must enforce MFA, account lockout, and entitlement tracking.",
+      "status": "VIOLATED",
+      "enforces": ["AC-2", "AC-6", "IA-2", "8.3.4", "8.4.2", "CDMC-KC-07", "CDMC-SUB-3.1.3"]
+    },
+    {
+      "code": "POL-LOG-RECOVERY",
+      "name": "Audit Log Integrity & Immutable Backup Policy",
+      "description": "Prevent audit log clearing and protect backups from deletion or ransomware tampering.",
+      "status": "ENFORCED",
+      "enforces": ["AU-9", "IR-4", "10.2.1", "12.10.1", "CDMC-KC-11"]
+    }
+  ],
+  "cross_walk": [
+    {
+      "technique": "T1552.008",
+      "nist": ["IA-5", "AC-2", "SA-11"],
+      "pci": ["8.3.2", "6.3.3"],
+      "cdmc": ["CDMC-KC-09", "CDMC-KC-01"]
+    },
+    {
+      "technique": "T1552.001",
+      "nist": ["IA-5", "SA-11", "CM-5"],
+      "pci": ["8.3.2", "6.3.3"],
+      "cdmc": ["CDMC-KC-09", "CDMC-KC-05"]
+    },
+    {
+      "technique": "T1190",
+      "nist": ["RA-5", "SI-2", "SC-7"],
+      "pci": ["6.3.2", "11.3.2"],
+      "cdmc": ["CDMC-KC-01", "CDMC-KC-09"]
+    },
+    {
+      "technique": "T1078",
+      "nist": ["AC-2", "AC-6", "IA-2"],
+      "pci": ["8.3.4", "8.4.2", "7.2.4"],
+      "cdmc": ["CDMC-KC-07", "CDMC-SUB-3.1.3"]
+    },
+    {
+      "technique": "T1087",
+      "nist": ["AC-6", "AU-6", "SI-4"],
+      "pci": ["7.2.4", "10.2.1"],
+      "cdmc": ["CDMC-KC-07", "CDMC-SUB-3.1.3"]
+    },
+    {
+      "technique": "T1059.001",
+      "nist": ["CM-7", "SI-4", "AU-6"],
+      "pci": ["6.3.2", "10.2.1"],
+      "cdmc": ["CDMC-KC-09"]
+    },
+    {
+      "technique": "T1003",
+      "nist": ["IA-5", "AC-6", "SI-4"],
+      "pci": ["8.3.2", "8.3.4"],
+      "cdmc": ["CDMC-KC-09", "CDMC-KC-07"]
+    },
+    {
+      "technique": "T1530",
+      "nist": ["SC-28", "AC-3", "SI-4"],
+      "pci": ["3.5.1", "12.10.7"],
+      "cdmc": ["CDMC-KC-05", "CDMC-KC-06", "CDMC-SUB-4.1.3", "CDMC-KC-14"]
+    },
+    {
+      "technique": "T1567",
+      "nist": ["SC-7", "IR-4", "IR-6"],
+      "pci": ["12.10.7", "4.2.1"],
+      "cdmc": ["CDMC-KC-04", "CDMC-KC-07"]
+    },
+    {
+      "technique": "T1041",
+      "nist": ["SC-7", "SI-4", "IR-4"],
+      "pci": ["12.10.1", "4.2.1"],
+      "cdmc": ["CDMC-KC-04", "CDMC-KC-14"]
+    },
+    {
+      "technique": "T1070.001",
+      "nist": ["AU-9", "AU-6", "IR-4"],
+      "pci": ["10.2.1", "12.10.1"],
+      "cdmc": ["CDMC-KC-01", "CDMC-KC-14"]
+    },
+    {
+      "technique": "T1490",
+      "nist": ["CP-9", "IR-4"],
+      "pci": ["12.10.1"],
+      "cdmc": ["CDMC-KC-11"]
+    },
+    {
+      "technique": "T1565",
+      "nist": ["SI-7", "AU-9", "IR-4"],
+      "pci": ["10.2.1", "11.5.1.1"],
+      "cdmc": ["CDMC-KC-12", "CDMC-KC-14"]
+    },
+    {
+      "technique": "T1486",
+      "nist": ["SC-28", "CP-9", "IR-4"],
+      "pci": ["3.5.1", "12.10.1"],
+      "cdmc": ["CDMC-KC-09", "CDMC-KC-11"]
+    }
+  ],
+  "historical_incidents": [
+    {
+      "id": "INC-HIST-001",
+      "title": "Password Leak + Non-MFA Admin + Unclassified Disguised Card Table Copied",
+      "date": "2026-06-14",
+      "summary": "Password was shared accidentally and discovered by AI web-scanning; attacker logged in via Admin-2 (no MFA), discovered disguised unclassified table tbl_legacy_batch_09 containing customer PAN, and copied it before exfiltration was contained.",
+      "steps": ["T1552.008", "T1078", "T1087", "T1530", "T1567"],
+      "exposed_gaps": ["POL-NO-CRED-SHARE", "POL-DATA-CLASS", "POL-MFA-ALL-ADMINS", "IA-5", "IA-2", "SC-28", "8.3.2", "8.4.2", "3.5.1", "12.10.7", "CDMC-KC-05", "CDMC-KC-06", "CDMC-KC-09"],
+      "affected_assets": ["ASSET-AI-CHAT", "ASSET-IAM-DIR", "ASSET-PAN-VAULT"],
+      "triggered_regs": ["TX-BCC-521.053", "OCC-36HR", "GLBA-SAFEGUARDS"],
+      "forensics": {
+        "compromised": "Shared password in ASSET-AI-CHAT + Admin-2 account without MFA (ASSET-IAM-DIR)",
+        "modified": "Temporary read-export view created on disguised table tbl_legacy_batch_09",
+        "deleted": "None",
+        "stolen": "Unclassified customer PAN table tbl_legacy_batch_09 copied (ASSET-PAN-VAULT)"
+      }
+    },
+    {
+      "id": "INC-HIST-002",
+      "title": "Credential Pushed to Git -> Lateral Movement & Data Staging",
+      "date": "2026-08-22",
+      "summary": "Admin pushed DB credentials to Git; attacker used valid accounts and PowerShell to dump credentials and stage data before C2 exfiltration.",
+      "steps": ["T1552.001", "T1078", "T1059.001", "T1003", "T1041"],
+      "exposed_gaps": ["POL-NO-CRED-SHARE", "SA-11", "6.3.3", "CDMC-KC-09"],
+      "affected_assets": ["ASSET-GIT-REPO", "ASSET-IAM-DIR"],
+      "triggered_regs": ["GLBA-SAFEGUARDS"],
+      "forensics": {
+        "compromised": "DB service credentials committed to ASSET-GIT-REPO",
+        "modified": "Scheduled task created on jump host",
+        "deleted": "Windows Security Event Log cleared (T1070.001)",
+        "stolen": "Customer contact CSV staged and exfiltrated over C2"
+      }
+    },
+    {
+      "id": "INC-HIST-003",
+      "title": "Unpatched Portal Exploit -> Admin Takeover & Log Tampering",
+      "date": "2026-10-05",
+      "summary": "Attacker exploited public-facing portal, escalated to admin account, cleared event logs, and attempted backup deletion.",
+      "steps": ["T1190", "T1078", "T1070.001", "T1490", "T1565"],
+      "exposed_gaps": ["POL-MFA-ALL-ADMINS", "RA-5", "11.3.2", "CDMC-KC-01"],
+      "affected_assets": ["ASSET-IAM-DIR", "ASSET-SIEM-LOGS"],
+      "triggered_regs": ["OCC-36HR", "GLBA-SAFEGUARDS"],
+      "forensics": {
+        "compromised": "Portal admin account (T1078)",
+        "modified": "Admin role permissions",
+        "deleted": "Local audit logs & shadow copies attempted",
+        "stolen": "Metadata only (blocked before PAN vault access)"
+      }
+    }
+  ],
+  "live_simulation": {
+    "id": "INC-LIVE-2026-TX",
+    "title": "AI-Scanner Exploit: Shared Password -> Non-MFA Admin-2 -> Disguised Card Table Copy",
+    "stage_1_signal": {
+      "actor": "Senior Ops Admin (good-intention shortcut)",
+      "action": "Shared password in AI Chat + disguised card table tbl_legacy_batch_09 left unclassified + Admin-2 missing MFA.",
+      "asset": "ASSET-AI-CHAT",
+      "technique": "T1552.008"
+    },
+    "stage_2_live_sequence": ["T1552.008", "T1078", "T1087", "T1530"],
+    "stage_2_blocked_next": "T1567"
+  }
+}
