@@ -4,6 +4,13 @@
 
 ---
 
+## How it uses Relate
+
+- **Relate Mode:** **Single file** (`data/breachcontext.rl`, with a clean reset snapshot at `data/breachcontext_seed.rl`).
+- **Why Single-File Mode:** Packaging the entire 4-framework cyber defense graph in one `.rl` file makes it portable, version-controlled in Git, and runnable with zero external database servers. AI agents query it locally via `relate query` and `relate serve --mcp stdio`, persist newly learned incidents (`INC-LIVE-2026-TX`) back into the same file, and restore the initial state in `< 0.1s`.
+
+---
+
 ## Key Capabilities
 
 1. **Ask BreachContext AI Agent (Auto-Schema + Neo4j Ontology Graph Spec v1.1.0):**
