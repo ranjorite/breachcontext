@@ -536,19 +536,23 @@ class BreachContextEngine:
             "STRICT CYPHER GROUNDING RULES:\n"
             "1. 'aliases' and 'description' in YAML are semantic hints ONLY — NEVER write {aliases: ...} in Cypher.\n"
             "2. NEVER invent a property name that is not in the EXACT LIVE DATABASE SCHEMA above.\n"
-            "3. Key entities: BankAsset.code in ['ASSET-PAN-VAULT' (tbl_legacy_batch_09 / disguised card table), "
+            "3. Key entities & edges: BankAsset.code in ['ASSET-PAN-VAULT' (tbl_legacy_batch_09 / disguised card table), "
             "'ASSET-IAM-DIR', 'ASSET-AI-CHAT', 'ASSET-GIT-REPO', 'ASSET-SIEM-LOGS']; "
-            "Regulation.code in ['TX-BCC-521.053', 'OCC-36HR', 'GLBA-SAFEGUARDS'].\n"
-            "4. For questions about user actions, shared passwords/tokens, chats, or alerts, ALWAYS query "
+            "Regulation.code in ['TX-BCC-521.053', 'OCC-36HR', 'GLBA-SAFEGUARDS'] (always return r.code AND r.name). "
+            "NOTE: `LogEvent` links to `BankAsset` via `[:ON_ASSET]`, whereas `Incident` links to `BankAsset` via `[:AFFECTED_ASSET]`! "
+            "Cross-framework bridges: CDMC, PCI DSS, and NIST connect ONLY via shared `Technique` (`(c1)-[:ADDRESSES]->(t:Technique)<-[:ADDRESSES]-(c2)`) "
+            "or shared `SecurityDomain` (`(CdmcComponent)-[:MAPS_TO_DOMAIN]->(d:SecurityDomain)<-[:MAPS_TO_DOMAIN]-(PciPrincipalRequirement)`).\n"
+            "4. For LogEvent questions (passwords, MFA, Linux, Snowflake, DLP, exfiltration, blocked), query "
             "(le:LogEvent)-[:INDICATES]->(t:Technique) and (le)-[:ON_ASSET]->(a:BankAsset) returning "
-            "le.id, le.source_system, le.actor, le.timestamp, le.summary, t.code, t.name, a.code, a.name. "
-            "NEVER put brittle CONTAINS 'password' or CONTAINS 'token' filters on le.summary (logs use abbreviations like pass= or Credentials); "
-            "return the LogEvent rows (LIMIT 25) so you can reason over the actual evidence.\n"
-            "5. ALWAYS return specific scalar fields or collect(DISTINCT ...) — NEVER return bare node variables (e.g., RETURN a, r) and NEVER omit DISTINCT when joining multiple paths.\n"
-            "6. For 4-framework queries, match (ctrl)-[:ADDRESSES]->(t:Technique) where ctrl:NistControl OR ctrl:PciRequirement OR ctrl:CdmcControl.\n"
+            "le.id, le.source_system, le.actor, le.timestamp, le.summary, t.code, t.name, a.code, a.name (LIMIT 25). "
+            "NEVER put ANY `WHERE` filter on `le.summary`, NEVER use exact `=` on `le.source_system`, and NEVER hardcode `t.code IN [...]`.\n"
+            "5. ALWAYS return specific scalar fields or collect(DISTINCT ...) — NEVER return bare node variables and NEVER use UNION ALL to combine different entity types. "
+            "Put `WHERE` filters BEFORE `WITH` aggregation, and carry forward any non-aggregated variables you use in `RETURN`.\n"
+            "6. For 4-framework / overlap queries, group by Technique (`WITH t, collect(DISTINCT ...)`) across (ctrl)-[:ADDRESSES]->(t:Technique) where ctrl:NistControl OR ctrl:PciRequirement OR ctrl:CdmcControl. "
+            "For open gaps, ALWAYS apply `WHERE (ctrl:NistControl OR ctrl:PciRequirement OR ctrl:CdmcControl) AND ctrl.audit_status = 'NEEDS_REVIEW'` BEFORE `WITH`/`RETURN` and ALWAYS return `ctrl.audit_status`.\n"
             "7. IMPORTANT control property names: NistControl uses `title` and `statement`; PciRequirement uses `objective` and `text`; "
-            "CdmcControl uses `name` and `description`. When querying mixed controls, ALWAYS use "
-            "coalesce(ctrl.name, ctrl.title, ctrl.code) AS name and coalesce(ctrl.description, ctrl.statement, ctrl.objective, ctrl.text) AS description. "
+            "CdmcControl uses `name` and `description`. When querying mixed controls, ALWAYS include `ctrl.code` alongside the name: "
+            "`ctrl.code + ': ' + coalesce(ctrl.name, ctrl.title, '') AS name` and `coalesce(ctrl.description, ctrl.statement, ctrl.objective, ctrl.text) AS description`. "
             "If the user asks ONLY about CDMC controls, filter `c:CdmcControl`. "
             "When using UNION ALL for counts, always include a string label column (e.g., 'CdmcCapability' AS item, count(c) AS count) with identical column names in every branch.\n"
             f"{feedback_block}"
@@ -928,45 +932,40 @@ class BreachContextEngine:
         citations: list[dict[str, str]] = []
         seen: set[str] = set()
         for idx, row in enumerate(clean_rows[:6], start=1):
-            src_id = (
-                row.get("Log Event")
-                or row.get("Logid")
-                or row.get("Le.Id")
-                or row.get("Asset ID")
-                or row.get("Control ID")
-                or row.get("Threattechnique")
-                or row.get("Regulation Code")
-                or f"RELATE-ROW-{idx}"
+            src_id = next(
+                (
+                    v
+                    for k, v in row.items()
+                    if v not in (None, "", [])
+                    and any(tok in k.lower() for tok in ("log event", "logid", "log_id", "asset id", "control id", "regulation code", "threattechnique", "code", "id"))
+                ),
+                f"RELATE-ROW-{idx}",
             )
-            cat = (
-                row.get("Source System")
-                or row.get("Le.Source System")
-                or row.get("Framework")
-                or row.get("Regulation Name")
-                or row.get("Technique Name")
-                or "Relate Graph"
+            cat = next(
+                (
+                    v
+                    for k, v in row.items()
+                    if v not in (None, "", [])
+                    and any(tok in k.lower() for tok in ("source system", "framework", "regulation name", "technique name", "audit status", "status"))
+                ),
+                "Relate Graph",
             )
             quote_parts = []
-            for key in (
-                "Summary",
-                "Le.Summary",
-                "Whatitmeans",
-                "Notification Deadline",
-                "Legal Trigger",
-                "Nist",
-                "Pci",
-                "Cdmc",
-                "Applicable Regulations",
-                "Asset Name",
-                "Name",
-            ):
-                val = row.get(key)
-                if val not in (None, "", []):
+            for k, val in row.items():
+                if val in (None, "", []) or str(val) == str(src_id):
+                    continue
+                if any(tok in k.lower() for tok in ("summary", "objective", "text", "description", "statement", "whatitmeans", "deadline", "trigger", "title", "name", "nist", "pci", "cdmc", "regulations")):
                     val_str = ", ".join(str(x) for x in val) if isinstance(val, list) else str(val)
-                    quote_parts.append(f"{key}: {val_str[:180]}")
+                    quote_parts.append(f"{k}: {val_str[:180]}")
                 if len(quote_parts) >= 2:
                     break
-            quote = " | ".join(quote_parts) if quote_parts else json.dumps(row, default=str)[:200]
+            if not quote_parts:
+                quote_parts = [
+                    f"{k}: {(', '.join(str(x) for x in v) if isinstance(v, list) else v)}"
+                    for k, v in row.items()
+                    if v not in (None, "", [])
+                ][:3]
+            quote = " | ".join(quote_parts)
             sig = f"{src_id}:{quote[:60]}"
             if sig not in seen:
                 seen.add(sig)
@@ -1069,11 +1068,22 @@ class BreachContextEngine:
         if llm_plan:
             llm_attempts.append({"attempt": 1, "cypher": cypher, "rows": len(rows), "error": last_err})
 
-        # Self-correction retry: if LLM's first Cypher errored or returned 0 rows, let the LLM fix its own query
-        if llm_plan and len(rows) == 0:
+        # Self-correction retry: if LLM's first Cypher errored, returned 0 rows, OR returned many null columns
+        first_nulls = sum(1 for r in self._unwrap_rows(rows) for v in r.values() if v in (None, "")) if rows else 0
+        if llm_plan and (len(rows) == 0 or first_nulls >= len(rows)):
             feedback = (
                 f"Your previous Cypher:\n{cypher}\n"
-                + (f"Failed with Relate error: {last_err}" if last_err else "Returned 0 rows. Use broader toLower(...) CONTAINS or traverse (le:LogEvent)-[:INDICATES]->(t:Technique) without overly narrow property filters.")
+                + (
+                    f"Failed with Relate error: {last_err}"
+                    if last_err
+                    else (
+                        f"Returned {first_nulls} NULL fields because you queried properties that do not exist on that node label "
+                        "(e.g., PciRequirement uses objective/text/requirement_num, NOT name/number; NistControl uses title/statement). "
+                        "Check EXACT LIVE DATABASE SCHEMA above and rewrite without null properties."
+                        if first_nulls >= len(rows) and len(rows) > 0
+                        else "Returned 0 rows. Use broader toLower(...) CONTAINS or traverse (le:LogEvent)-[:INDICATES]->(t:Technique)."
+                    )
+                )
             )
             retry_plan = self._call_llm_for_cypher(
                 effective_question, ontology_text, api_key, provider, retry_feedback=feedback
@@ -1090,7 +1100,8 @@ class BreachContextEngine:
                 llm_attempts.append(
                     {"attempt": 2, "cypher": retry_plan["cypher"], "rows": len(retry_rows), "error": retry_err}
                 )
-                if len(retry_rows) > 0:
+                retry_nulls = sum(1 for r in self._unwrap_rows(retry_rows) for v in r.values() if v in (None, "")) if retry_rows else 0
+                if len(retry_rows) > 0 and (len(rows) == 0 or retry_nulls < first_nulls):
                     plan = retry_plan
                     cypher = retry_plan["cypher"]
                     rows = retry_rows

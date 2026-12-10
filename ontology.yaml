@@ -42,7 +42,7 @@ nodes:
         key: true
       source_system:
         type: STRING
-        description: "Originating system (MicrosoftTeams, LinuxHost, Snowflake, EGRESS_PROXY_DLP)"
+        description: "Originating system (exact values: MicrosoftTeams, LinuxHost(/var/log/secure), Snowflake(QUERY_HISTORY), EGRESS_PROXY_DLP)"
       actor:
         type: STRING
         description: "User or service account that triggered the event"
