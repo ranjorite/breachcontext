@@ -180,7 +180,7 @@ def evaluate_cases(
     results: list[dict[str, Any]] = []
 
     for case in GOLDEN_CASES:
-        res = engine.ask_natural_language(case["question"], api_key=api_key)
+        res = engine.ask_natural_language(case["question"], api_key=api_key, thread_id=case["id"])
         rows = res.get("clean_rows", [])
         mode = res.get("mode", "")
         combined_text = json.dumps(rows, default=str) + "\n" + res.get("business_answer", "")

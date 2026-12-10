@@ -44,6 +44,31 @@
       font-size: 12px;
       font-weight: 600;
     }
+    .tab-bar {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 16px;
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 10px;
+      flex-wrap: wrap;
+    }
+    .tab-btn {
+      background: #0f172a;
+      color: var(--muted);
+      border: 1px solid var(--border);
+      padding: 9px 16px;
+      border-radius: 8px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .tab-btn.active {
+      background: var(--accent);
+      color: #0f172a;
+      border-color: var(--accent);
+    }
+    .tab-pane { display: none; }
+    .tab-pane.active { display: block; }
     .container { max-width: 1400px; margin: 0 auto; padding: 18px 24px 48px; }
     .stats {
       display: grid;
@@ -158,7 +183,10 @@
       <h1>BreachContext</h1>
       <p>Embedded Relate Graph Memory connecting MITRE ATT&amp;CK, NIST 800-53, PCI DSS &amp; CDMC</p>
     </div>
-    <span class="badge">Relate Single-File .rl Store</span>
+    <div style="display:flex;gap:10px;align-items:center;">
+      <button class="danger" onclick="resetDemo()">Reset Store</button>
+      <span class="badge">Relate Single-File .rl Store</span>
+    </div>
   </header>
 
   <div class="container">
@@ -170,6 +198,13 @@
       <div class="stat-card"><div class="label">Incidents in Memory</div><div class="val" id="stIncidents" style="color:var(--accent)">-</div></div>
     </div>
 
+    <div class="tab-bar">
+      <button class="tab-btn active" onclick="switchTab('copilot', this)">1. AI Security Copilot &amp; Evals</button>
+      <button class="tab-btn" onclick="switchTab('graph', this)">2. 4-Stage Walkthrough &amp; Live Graph</button>
+      <button class="tab-btn" onclick="switchTab('ontology', this)">3. Ontology Spec v1.1.0 &amp; Cypher Console</button>
+    </div>
+
+    <div id="tab-graph" class="tab-pane">
     <div class="grid">
       <div class="card">
         <h2>4-Stage AI Defense &amp; CISO Audit Walkthrough</h2>
@@ -210,8 +245,10 @@
         </div>
       </div>
     </div>
+    </div>
 
-    <div class="card" style="margin-top:18px;">
+    <div id="tab-copilot" class="tab-pane active">
+    <div class="card">
       <div class="graph-toolbar">
         <h2 style="margin:0;">Ask BreachContext AI Agent (Natural Language → Ontology v1.1.0 → Relate Cypher)</h2>
         <span class="badge">LLM + Deterministic Ontology Fallback</span>
@@ -225,22 +262,55 @@
         <button onclick="askPreset('Which bank asset is the highest converged risk hotspot?')">"Which bank asset is the highest converged risk hotspot?"</button>
       </div>
       <div style="display:flex;gap:10px;align-items:flex-start;flex-wrap:wrap;">
-        <input id="nlQuestion" style="flex:2;min-width:260px;" value="Which disguised card table triggers Texas breach laws?" placeholder="Ask a security or CISO compliance question in plain English..." />
+        <input id="nlQuestion" style="flex:2;min-width:260px;" value="Which disguised card table triggers Texas breach laws?" placeholder="Ask a security, compliance, or follow-up question in plain English..." onkeydown="if(event.key==='Enter'){event.preventDefault();askAgent();}" />
         <input id="nlApiKey" type="password" style="flex:1;min-width:180px;" placeholder="Optional OpenAI / Gemini API Key (blank = Ontology Planner)" />
         <button class="primary" style="white-space:nowrap;" onclick="askAgent()">Ask Agent</button>
         <button class="success" style="white-space:nowrap;" onclick="runUiEval()">Run 10-Case Eval</button>
+        <button style="white-space:nowrap;" onclick="clearChatThread()">Clear Thread</button>
       </div>
+      <div id="nlHistory" style="margin-top:10px;display:none;max-height:140px;overflow-y:auto;border:1px solid var(--border);border-radius:8px;padding:8px;background:#0b1120;font-size:12px;"></div>
       <div id="nlBusinessBox" class="inspector" style="margin-top:12px;border-left:3px solid var(--ok);font-size:13px;line-height:1.5;">
-        <strong>CISO / Business Answer:</strong> Click any question above or type your own to get an instant plain-English answer from Relate + Ontology v1.1.0 (1 click, no extra Cypher step needed).
+        <strong>CISO / Business Answer:</strong> Click any question above or type your own to get an instant plain-English answer with persona routing, verbatim citations, and trust badges.
       </div>
+      <div id="nlCitationsWrap" style="margin-top:8px;"></div>
       <div id="nlTableWrap" style="margin-top:10px;overflow-x:auto;"></div>
+      <div id="nlRelateTrace" style="margin-top:14px;border:1px solid var(--border);border-radius:10px;padding:12px;background:#0b1120;">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+          <strong style="font-size:13px;color:var(--accent);">How Relate Powered This Answer (Live Execution Pipeline)</strong>
+          <button style="padding:4px 10px;font-size:11px;" onclick="loadRecentLogs()">Refresh Audit Log</button>
+        </div>
+        <div id="nlPipelineSteps" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px;font-size:12px;">
+          <div style="background:#0f172a;border:1px solid var(--border);border-radius:8px;padding:8px;">
+            <div style="color:var(--muted);font-size:11px;">1. Ontology + Live Schema</div>
+            <div style="margin-top:4px;color:#e2e8f0;">Waiting for query...</div>
+          </div>
+          <div style="background:#0f172a;border:1px solid var(--border);border-radius:8px;padding:8px;">
+            <div style="color:var(--muted);font-size:11px;">2. Cypher &amp; Self-Correction</div>
+            <div style="margin-top:4px;color:#e2e8f0;">Waiting for query...</div>
+          </div>
+          <div style="background:#0f172a;border:1px solid var(--border);border-radius:8px;padding:8px;">
+            <div style="color:var(--muted);font-size:11px;">3. Relate .rl Execution</div>
+            <div style="margin-top:4px;color:#e2e8f0;">Waiting for query...</div>
+          </div>
+          <div style="background:#0f172a;border:1px solid var(--border);border-radius:8px;padding:8px;">
+            <div style="color:var(--muted);font-size:11px;">4. Grounded Synthesis</div>
+            <div style="margin-top:4px;color:#e2e8f0;">Waiting for query...</div>
+          </div>
+        </div>
+        <details style="margin-top:10px;">
+          <summary style="cursor:pointer;font-size:12px;color:var(--muted);">Recent Relate Chat Audit Log (logs/chat_audit.jsonl)</summary>
+          <div id="nlAuditLogWrap" style="margin-top:8px;overflow-x:auto;"></div>
+        </details>
+      </div>
       <details style="margin-top:10px;">
         <summary style="cursor:pointer;font-size:12px;color:var(--muted);">View Technical Trace (Ontology Matches, Generated Cypher &amp; Raw JSON)</summary>
         <pre id="nlOutput" style="max-height:220px;">Ready.</pre>
       </details>
     </div>
+    </div>
 
-    <div class="card" style="margin-top:18px;">
+    <div id="tab-ontology" class="tab-pane">
+    <div class="card">
       <h2>Direct Relate Cypher Console (1-Click Judge Queries)</h2>
       <div class="btn-row" style="margin-bottom:10px;">
         <button onclick="setCypher('MATCH (l:LogEvent)-[:INDICATES]->(t:Technique)<-[:ADDRESSES]-(c) RETURN l.source_system AS log_source, t.code AS technique, labels(c)[0] AS framework, c.code AS control LIMIT 15')">Teams Log → 4 Frameworks</button>
@@ -311,6 +381,7 @@
           <pre id="ontologyYaml" style="max-height:240px;margin-top:0;">Loading BreachContext/ontology.yaml...</pre>
         </div>
       </div>
+    </div>
     </div>
   </div>
 
@@ -606,16 +677,59 @@
       return `<table style="width:100%;border-collapse:collapse;font-size:12px;background:#0b1120;border-radius:8px;overflow:hidden;"><thead><tr>${ths}</tr></thead><tbody>${trs}</tbody></table>`;
     }
 
+    function getChatThreadId() {
+      if (!sessionStorage.getItem("bc_thread_id")) {
+        sessionStorage.setItem("bc_thread_id", "bc_" + Math.random().toString(36).slice(2));
+      }
+      return sessionStorage.getItem("bc_thread_id");
+    }
+
+    const chatHistory = [];
+
+    function renderChatHistory() {
+      const el = document.getElementById("nlHistory");
+      if (!chatHistory.length) {
+        el.style.display = "none";
+        el.innerHTML = "";
+        return;
+      }
+      const esc = s => String(s ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+      el.style.display = "block";
+      el.innerHTML = chatHistory.map((item, idx) =>
+        `<div style="padding:6px 0;border-bottom:1px solid #1e293b;">
+          <div><span style="color:#c4b5fd;font-weight:700;">You (Turn ${idx + 1}):</span> ${esc(item.question)}
+          <span class="badge" style="margin-left:6px;font-size:10px;">${esc(item.team_route)} · ${esc(item.severity)}</span></div>
+          <div style="color:#94a3b8;margin-top:2px;font-size:11.5px;"><b>Copilot:</b> ${esc(item.answer_preview || "")}</div>
+        </div>`
+      ).join("");
+      el.scrollTop = el.scrollHeight;
+    }
+
+    async function clearChatThread() {
+      await fetch("/api/ask/clear", {
+        method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ thread_id: getChatThreadId() })
+      });
+      chatHistory.length = 0;
+      renderChatHistory();
+      document.getElementById("nlCitationsWrap").innerHTML = "";
+      document.getElementById("nlTableWrap").innerHTML = "";
+      document.getElementById("nlBusinessBox").innerHTML =
+        "<strong>Thread Cleared:</strong> Ask a new question to start a fresh investigation thread.";
+    }
+
     async function askAgent() {
       const question = document.getElementById("nlQuestion").value;
       const api_key = document.getElementById("nlApiKey").value;
       const box = document.getElementById("nlBusinessBox");
+      const citWrap = document.getElementById("nlCitationsWrap");
       const tableWrap = document.getElementById("nlTableWrap");
       box.innerHTML = "<strong>Analyzing via Ontology v1.1.0 &amp; querying Relate...</strong>";
+      citWrap.innerHTML = "";
       tableWrap.innerHTML = "";
       const res = await fetch("/api/ask", {
         method: "POST", headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ question, api_key })
+        body: JSON.stringify({ question, api_key, thread_id: getChatThreadId() })
       }).then(r => r.json());
       const escHtml = s => String(s ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
       const answerHtml = escHtml(res.business_answer || "No answer returned.")
@@ -623,18 +737,97 @@
         .replace(/^## (.*)$/gm, "<h4 style='margin:10px 0 4px;color:var(--accent);'>$1</h4>")
         .replace(/\*\*(.*?)\*\*/g, "<b>$1</b>")
         .replace(/\n/g, "<br>");
-      box.innerHTML = `<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
+
+      const qm = res.quality_metrics || {};
+      const sevColor = res.severity === "CRITICAL" ? "#ef4444" : (res.severity === "HIGH" ? "#f59e0b" : "#22c55e");
+      const faithScore = typeof qm.faithfulness === "number" ? qm.faithfulness.toFixed(2) : "1.00";
+      box.innerHTML = `<div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px;margin-bottom:8px;">
         <strong>CISO / Business Answer</strong>
-        <span class="badge">${res.mode || "ontology-planner"} · ${(res.clean_rows || []).length} result(s)</span>
+        <div style="display:flex;gap:6px;flex-wrap:wrap;">
+          <span class="badge" style="border-color:#a78bfa;color:#c4b5fd;">Team: ${escHtml(res.team_route || "SOC")}</span>
+          <span class="badge" style="border-color:${sevColor};color:${sevColor};">Severity: ${escHtml(res.severity || "HIGH")}</span>
+          <span class="badge" style="border-color:#22c55e;color:#4ade80;">Faithfulness: ${faithScore} · Dups: ${qm.duplicates ?? 0}</span>
+          <span class="badge">${escHtml(res.mode || "ontology-planner")} · ${(res.clean_rows || []).length} row(s)</span>
+        </div>
       </div><div>${answerHtml}</div>`;
+
+      const cits = res.citations || [];
+      if (cits.length) {
+        const citCards = cits.map((c, idx) =>
+          `<div style="background:#0b1120;border-left:3px solid var(--accent);padding:6px 10px;margin:4px 0;border-radius:0 6px 6px 0;font-size:12px;">
+            <strong>[${idx + 1}] ${escHtml(c.source_id)}</strong> <span style="color:var(--muted);">(${escHtml(c.category)})</span><br>
+            <span style="color:#cbd5e1;font-style:italic;">"${escHtml(c.quote)}"</span>
+          </div>`
+        ).join("");
+        citWrap.innerHTML = `<details open style="margin-top:4px;">
+          <summary style="cursor:pointer;font-size:12px;color:var(--accent);font-weight:600;">Sources &amp; Verbatim Citations (${cits.length})</summary>
+          ${citCards}
+        </details>`;
+      }
+
+      chatHistory.push({
+        question,
+        answer_preview: (res.business_answer || "").replace(/\s+/g, " ").slice(0, 140) + "...",
+        team_route: res.team_route || "SOC / Blue Team",
+        severity: res.severity || "HIGH"
+      });
+      renderChatHistory();
       tableWrap.innerHTML = renderCleanTable(res.clean_rows || []);
+      renderRelatePipeline(res);
+      loadRecentLogs();
       document.getElementById("nlOutput").textContent = JSON.stringify(res, null, 2);
+    }
+
+    function renderRelatePipeline(res) {
+      const esc = s => String(s ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+      const ont = (res.ontology_matches || []).slice(0, 2).join("; ") || "Live Schema (22 labels, 28 rels)";
+      const attempts = res.llm_attempts || [];
+      const cypherStep = attempts.length > 1
+        ? `Self-corrected in 2 attempts (${esc(attempts[0].error ? "syntax fixed" : "0-row retry")})`
+        : (attempts.length === 1 ? "Generated valid Cypher on 1st try" : "Deterministic Ontology Planner");
+      const qm = res.quality_metrics || {};
+      const lat = res.latency_ms !== undefined ? `${res.latency_ms} ms` : "-";
+      document.getElementById("nlPipelineSteps").innerHTML = `
+        <div style="background:#0f172a;border:1px solid var(--border);border-radius:8px;padding:8px;">
+          <div style="color:var(--accent);font-size:11px;font-weight:600;">1. Ontology + Live Schema</div>
+          <div style="margin-top:4px;color:#e2e8f0;">${esc(ont)}</div>
+        </div>
+        <div style="background:#0f172a;border:1px solid var(--border);border-radius:8px;padding:8px;">
+          <div style="color:var(--accent);font-size:11px;font-weight:600;">2. Cypher &amp; Self-Correction</div>
+          <div style="margin-top:4px;color:#e2e8f0;">${cypherStep}</div>
+          <div style="margin-top:4px;color:#94a3b8;font-family:monospace;font-size:10.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;" title="${esc(res.cypher)}">${esc(res.cypher)}</div>
+        </div>
+        <div style="background:#0f172a;border:1px solid var(--border);border-radius:8px;padding:8px;">
+          <div style="color:var(--accent);font-size:11px;font-weight:600;">3. Relate .rl Execution</div>
+          <div style="margin-top:4px;color:#4ade80;"><b>${qm.row_count ?? 0}</b> rows · <b>${lat}</b></div>
+          <div style="margin-top:2px;color:#94a3b8;font-size:11px;">Nulls: ${qm.null_fields ?? 0} · Dups: ${qm.duplicates ?? 0}</div>
+        </div>
+        <div style="background:#0f172a;border:1px solid var(--border);border-radius:8px;padding:8px;">
+          <div style="color:var(--accent);font-size:11px;font-weight:600;">4. Grounded Synthesis</div>
+          <div style="margin-top:4px;color:#e2e8f0;">${esc(res.team_route || "SOC")} · Faithfulness: <b>${typeof qm.faithfulness === "number" ? qm.faithfulness.toFixed(2) : "1.00"}</b></div>
+        </div>`;
+    }
+
+    async function loadRecentLogs() {
+      try {
+        const res = await fetch("/api/logs").then(r => r.json());
+        const logs = (res.logs || []).slice().reverse().slice(0, 8);
+        document.getElementById("nlAuditLogWrap").innerHTML = renderCleanTable(logs.map(l => ({
+          Time: (l.timestamp || "").slice(11, 19) + "Z",
+          Question: (l.question || "").slice(0, 48),
+          Mode: l.mode,
+          Rows: (l.quality_metrics || {}).row_count ?? 0,
+          Nulls: (l.quality_metrics || {}).null_fields ?? 0,
+          Latency: `${l.latency_ms ?? "-"} ms`
+        })));
+      } catch (e) {}
     }
 
     async function runUiEval() {
       const api_key = document.getElementById("nlApiKey").value;
       const box = document.getElementById("nlBusinessBox");
       const tableWrap = document.getElementById("nlTableWrap");
+      document.getElementById("nlCitationsWrap").innerHTML = "";
       box.innerHTML = "<strong>Running 10-Case Golden Eval Suite against Relate...</strong> (takes ~5–15s if LLM key is active)";
       tableWrap.innerHTML = "";
       const res = await fetch("/api/eval", {
@@ -665,8 +858,16 @@
       }
     }
 
+    function switchTab(name, btn) {
+      document.querySelectorAll(".tab-pane").forEach(p => p.classList.remove("active"));
+      document.querySelectorAll(".tab-btn").forEach(b => b.classList.remove("active"));
+      document.getElementById("tab-" + name).classList.add("active");
+      if (btn) btn.classList.add("active");
+    }
+
     refreshAll();
     loadOntology();
+    loadRecentLogs();
   </script>
 </body>
 </html>

@@ -117,6 +117,27 @@ class TestBreachContext(unittest.TestCase):
         finally:
             agent.close()
 
+    def test_nl_copilot_routing_citations_and_thread(self) -> None:
+        tid = "unit-thread-1"
+        res = self.engine.ask_natural_language(
+            "Which disguised card table triggers Texas breach laws?",
+            thread_id=tid,
+        )
+        self.assertEqual(res["team_route"], "CISO / Legal")
+        self.assertEqual(res["severity"], "CRITICAL")
+        self.assertGreater(len(res["citations"]), 0)
+        self.assertEqual(res["quality_metrics"]["duplicates"], 0)
+        self.assertEqual(res["quality_metrics"]["faithfulness"], 1.0)
+        self.assertIn(tid, self.engine._threads)
+        self.engine.clear_thread(tid)
+        self.assertNotIn(tid, self.engine._threads)
+
+    def test_read_only_cypher_guardrail(self) -> None:
+        self.assertTrue(self.engine._is_read_only_cypher("MATCH (n:BankAsset) RETURN n.code LIMIT 5"))
+        self.assertFalse(self.engine._is_read_only_cypher("MATCH (n) DETACH DELETE n"))
+        self.assertFalse(self.engine._is_read_only_cypher("CREATE (x:Hack {id: '1'})"))
+        self.assertFalse(self.engine._is_read_only_cypher("MATCH (c:NistControl) SET c.audit_status = 'VERIFIED'"))
+
 
 if __name__ == "__main__":
     unittest.main()

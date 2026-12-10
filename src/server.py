@@ -65,6 +65,10 @@ class BreachContextHandler(BaseHTTPRequestHandler):
             self._send_json({"version": "1.1.0", "spec": "neo4j/ontology-graph-spec", "yaml": text})
             return
 
+        if parsed.path == "/api/logs":
+            self._send_json({"logs": self.engine.read_recent_chat_logs(limit=20)})
+            return
+
         self._send_json({"error": "Not found"}, status=404)
 
     def do_POST(self) -> None:
@@ -126,8 +130,14 @@ class BreachContextHandler(BaseHTTPRequestHandler):
                     question=question,
                     api_key=body.get("api_key", ""),
                     provider=body.get("provider", "auto"),
+                    thread_id=body.get("thread_id", "default"),
                 )
                 self._send_json(res)
+                return
+
+            if parsed.path == "/api/ask/clear":
+                self.engine.clear_thread(body.get("thread_id", "default"))
+                self._send_json({"cleared": True})
                 return
 
             if parsed.path == "/api/eval":
