@@ -69,6 +69,10 @@ class BreachContextHandler(BaseHTTPRequestHandler):
             self._send_json({"logs": self.engine.read_recent_chat_logs(limit=20)})
             return
 
+        if parsed.path == "/api/quality":
+            self._send_json(self.engine.get_graph_quality_metrics())
+            return
+
         self._send_json({"error": "Not found"}, status=404)
 
     def do_POST(self) -> None:

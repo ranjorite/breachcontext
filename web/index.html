@@ -311,10 +311,14 @@
 
     <div id="tab-ontology" class="tab-pane">
     <div class="card">
-      <h2>Direct Relate Cypher Console (1-Click Judge Queries)</h2>
+      <div class="graph-toolbar" style="margin-bottom:10px;">
+        <h2 style="margin:0;">Direct Relate Cypher Console (1-Click Judge Queries)</h2>
+        <div id="graphQualityBar" style="display:flex;gap:6px;flex-wrap:wrap;font-size:11px;"></div>
+      </div>
       <div class="btn-row" style="margin-bottom:10px;">
         <button onclick="setCypher('MATCH (l:LogEvent)-[:INDICATES]->(t:Technique)<-[:ADDRESSES]-(c) RETURN l.source_system AS log_source, t.code AS technique, labels(c)[0] AS framework, c.code AS control LIMIT 15')">Teams Log → 4 Frameworks</button>
-        <button onclick="setCypher('MATCH (a:BankAsset {code: \'ASSET-PAN-VAULT\'})-[:GOVERNED_BY]->(r:Regulation), (a)-[:PROTECTED_BY]->(c) RETURN a.name AS asset, collect(DISTINCT r.code) AS laws, collect(DISTINCT c.code) AS required_controls')">Disguised Snowflake Table → Laws</button>
+        <button onclick="setCypher('MATCH (a:BankAsset {code: \'ASSET-PAN-VAULT\'})-[:GOVERNED_BY]->(r:Regulation), (a)-[:PROTECTED_BY]->(c) RETURN a.name AS asset, collect(DISTINCT r.code) AS laws, collect(DISTINCT c.code) AS required_controls')">Legacy Snowflake Table → Laws</button>
+        <button onclick="setCypher('MATCH (le:LogEvent)-[:ON_ASSET]->(a:BankAsset) WHERE toLower(le.summary) CONTAINS \'unclassified\' RETURN le.id AS logId, le.source_system AS source, a.code AS asset, a.tier AS actualRiskTier, a.data_classification AS driftStatus')">Classification Drift (Snowflake vs. Asset)</button>
         <button onclick="setCypher('MATCH (i:Incident)-[s1:OBSERVED_STEP]->(t1:Technique {code: \'T1530\'}), (i)-[s2:OBSERVED_STEP]->(t2:Technique) WHERE s2.step = s1.step + 1 RETURN i.id AS past_incident, t1.code AS current, t2.code AS predicted_next, t2.name AS next_name')">Predict Next Attack Step</button>
         <button onclick="setCypher('MATCH (c) WHERE (c:NistControl OR c:PciRequirement OR c:CdmcControl) AND c.audit_status = \'NEEDS_REVIEW\' RETURN labels(c)[0] AS framework, c.code AS control, c.audit_status AS status LIMIT 20')">Audit Open Control Gaps</button>
         <button onclick="setCypher('MATCH (t:Technique)<-[:ADDRESSES]-(c) RETURN t.code AS technique, count(DISTINCT labels(c)[0]) AS frameworkCount, collect(DISTINCT labels(c)[0] + \':\' + c.code) AS mappedControls ORDER BY frameworkCount DESC LIMIT 10')">Hidden Cross-Framework Overlap</button>
@@ -787,10 +791,17 @@
         : (attempts.length === 1 ? "Generated valid Cypher on 1st try" : "Deterministic Ontology Planner");
       const qm = res.quality_metrics || {};
       const lat = res.latency_ms !== undefined ? `${res.latency_ms} ms` : "-";
+      const el = res.eval_layers || {};
+      const layerTxt = `L0:${el.layer0_grounded ? "OK" : "FAIL"} · L1:${el.layer1_sufficient ? "OK" : "0-ROW"} · L3:${el.layer3_tir_verified ? "OK" : "DUP"}`;
+      const paths = (res.verified_paths || []).slice(0, 2);
+      const pathHtml = paths.length
+        ? `<div style="margin-top:4px;color:#38bdf8;font-size:10.5px;">Path: ${esc(paths[0])}</div>`
+        : "";
       document.getElementById("nlPipelineSteps").innerHTML = `
         <div style="background:#0f172a;border:1px solid var(--border);border-radius:8px;padding:8px;">
           <div style="color:var(--accent);font-size:11px;font-weight:600;">1. Ontology + Live Schema</div>
           <div style="margin-top:4px;color:#e2e8f0;">${esc(ont)}</div>
+          <div style="margin-top:2px;color:#94a3b8;font-size:10.5px;">Role: ${esc(res.access_role || "read_only_copilot")}</div>
         </div>
         <div style="background:#0f172a;border:1px solid var(--border);border-radius:8px;padding:8px;">
           <div style="color:var(--accent);font-size:11px;font-weight:600;">2. Cypher &amp; Self-Correction</div>
@@ -800,11 +811,12 @@
         <div style="background:#0f172a;border:1px solid var(--border);border-radius:8px;padding:8px;">
           <div style="color:var(--accent);font-size:11px;font-weight:600;">3. Relate .rl Execution</div>
           <div style="margin-top:4px;color:#4ade80;"><b>${qm.row_count ?? 0}</b> rows · <b>${lat}</b></div>
-          <div style="margin-top:2px;color:#94a3b8;font-size:11px;">Nulls: ${qm.null_fields ?? 0} · Dups: ${qm.duplicates ?? 0}</div>
+          <div style="margin-top:2px;color:#94a3b8;font-size:11px;">Nulls: ${qm.null_fields ?? 0} · Dups: ${qm.duplicates ?? 0}</div>${pathHtml}
         </div>
         <div style="background:#0f172a;border:1px solid var(--border);border-radius:8px;padding:8px;">
           <div style="color:var(--accent);font-size:11px;font-weight:600;">4. Grounded Synthesis</div>
           <div style="margin-top:4px;color:#e2e8f0;">${esc(res.team_route || "SOC")} · Faithfulness: <b>${typeof qm.faithfulness === "number" ? qm.faithfulness.toFixed(2) : "1.00"}</b></div>
+          <div style="margin-top:2px;color:#4ade80;font-size:10.5px;">${layerTxt}</div>
         </div>`;
     }
 
@@ -865,9 +877,22 @@
       if (btn) btn.classList.add("active");
     }
 
+    async function loadGraphQuality() {
+      try {
+        const q = await fetch("/api/quality").then(r => r.json());
+        const bar = document.getElementById("graphQualityBar");
+        if (!bar) return;
+        bar.innerHTML = `
+          <span class="badge" style="border-color:#22c55e;color:#4ade80;">Orphan Logs: ${q.orphan_log_events ?? 0}</span>
+          <span class="badge" style="border-color:#f59e0b;color:#fbbf24;">Classification Drift: ${q.classification_drift_count ?? 0} asset(s)</span>
+          <span class="badge" style="border-color:#38bdf8;color:#38bdf8;">Coverage: ${q.active_relationship_types ?? 0} edge types · ${q.nist_controls ?? 0} NIST / ${q.pci_requirements ?? 0} PCI / ${q.cdmc_controls ?? 0} CDMC</span>`;
+      } catch (e) {}
+    }
+
     refreshAll();
     loadOntology();
     loadRecentLogs();
+    loadGraphQuality();
   </script>
 </body>
 </html>

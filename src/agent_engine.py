@@ -287,18 +287,21 @@ class BreachContextEngine:
             "AND c.audit_status = 'NEEDS_REVIEW' RETURN count(c) AS cnt"
         )[0]["cnt"]
 
-        # Apply remediation & policy enforcement in Relate
+        # Apply remediation & policy enforcement in Relate with bitemporal audit stamps
+        verified_ts = datetime.now(timezone.utc).isoformat()
+        ts_lit = json.dumps(verified_ts)
         self.client.run_batch(
             [
-                "MATCH (p:PolicyRule) SET p.status = 'ENFORCED'",
-                "MATCH (c:NistControl) SET c.audit_status = 'VERIFIED'",
-                "MATCH (c:PciRequirement) SET c.audit_status = 'VERIFIED'",
-                "MATCH (c:CdmcControl) SET c.audit_status = 'VERIFIED'",
+                f"MATCH (p:PolicyRule) SET p.status = 'ENFORCED', p.enforced_at = {ts_lit}",
+                f"MATCH (c:NistControl) SET c.audit_status = 'VERIFIED', c.verified_at = {ts_lit}, c.valid_from = {ts_lit}, c.audit_reason = 'Stage 4 HITL verification'",
+                f"MATCH (c:PciRequirement) SET c.audit_status = 'VERIFIED', c.verified_at = {ts_lit}, c.valid_from = {ts_lit}, c.audit_reason = 'Stage 4 HITL verification'",
+                f"MATCH (c:CdmcControl) SET c.audit_status = 'VERIFIED', c.verified_at = {ts_lit}, c.valid_from = {ts_lit}, c.audit_reason = 'Stage 4 HITL verification'",
                 (
                     "MERGE (i:Incident {id: 'INC-LIVE-2026-TX'}) "
                     "SET i.title = 'AI-Speed Attack Blocked at Exfiltration Stage', "
                     "i.date = '2026-12-08', "
                     "i.kind = 'LEARNED', "
+                    f"i.learned_at = {ts_lit}, "
                     "i.summary = 'Admin shared token in AI chat (T1552.008); Relate matched historical pattern at T1530 and blocked T1567 exfiltration.', "
                     "i.compromised = 'Temporary DB token in ASSET-AI-CHAT (revoked)', "
                     "i.modified = 'None (IAM changes blocked)', "
@@ -339,8 +342,38 @@ class BreachContextEngine:
             "stage": "Stage 4 — Post-Remediation Audit Verification & Continuous Learning",
             "gaps_before_remediation": int(before_gaps),
             "gaps_after_remediation": int(after_gaps),
+            "verified_at": verified_ts,
             "audit_verdict": "PASSED — All exposed NIST, PCI DSS, and CDMC controls verified.",
             "incidents_in_graph_memory": int(learned_count),
+        }
+
+    def get_graph_quality_metrics(self) -> dict[str, Any]:
+        """Compute Ch. 3 context quality & multiperspective classification drift metrics."""
+        orphan_logs = self.client.query(
+            "MATCH (le:LogEvent) WHERE NOT (le)-[:ON_ASSET]->(:BankAsset) "
+            "OR NOT (le)-[:INDICATES]->(:Technique) RETURN count(le) AS cnt"
+        )[0]["cnt"]
+        drift_rows = self.client.query(
+            "MATCH (le:LogEvent)-[:ON_ASSET]->(a:BankAsset) "
+            "WHERE toLower(le.summary) CONTAINS 'unclassified' "
+            "RETURN DISTINCT a.code AS asset, a.tier AS tier, a.data_classification AS classification"
+        )
+        rel_types = self.client.query(
+            "MATCH ()-[r]->() RETURN count(DISTINCT type(r)) AS cnt"
+        )[0]["cnt"]
+        fw_counts = self.client.query(
+            "MATCH (n) WHERE n:NistControl OR n:PciRequirement OR n:CdmcControl "
+            "RETURN labels(n)[0] AS label, count(n) AS cnt"
+        )
+        counts = {r["label"]: int(r["cnt"]) for r in fw_counts}
+        return {
+            "orphan_log_events": int(orphan_logs),
+            "classification_drift_count": len(drift_rows),
+            "classification_drift_assets": [r["asset"] for r in drift_rows],
+            "active_relationship_types": int(rel_types),
+            "nist_controls": counts.get("NistControl", 0),
+            "pci_requirements": counts.get("PciRequirement", 0),
+            "cdmc_controls": counts.get("CdmcControl", 0),
         }
 
     def run_custom_cypher(self, cypher: str) -> list[dict[str, Any]]:
@@ -1128,6 +1161,25 @@ class BreachContextEngine:
         team_route, severity = self._classify_route_and_severity(question, clean_rows)
         citations = self._extract_citations(clean_rows)
         quality_metrics = self._compute_quality_metrics(clean_rows, business_answer, mode)
+        verified_paths: list[str] = []
+        for r in clean_rows[:3]:
+            parts = []
+            for key in ("logId", "le.id", "asset", "a.code", "Asset ID", "technique", "t.code", "T.Code", "Technique", "regulations", "r.code", "Regulation Code"):
+                val = r.get(key)
+                if val not in (None, "", []):
+                    s = ", ".join(str(x) for x in val) if isinstance(val, list) else str(val)
+                    if s not in parts:
+                        parts.append(s)
+            if len(parts) >= 2:
+                verified_paths.append(" → ".join(parts))
+
+        access_role = "read_only_copilot"
+        model_id = f"{provider}:planner+synthesizer" if llm_plan else "deterministic-ontology"
+        eval_layers = {
+            "layer0_grounded": bool(quality_metrics["grounded"]),
+            "layer1_sufficient": len(clean_rows) > 0,
+            "layer3_tir_verified": quality_metrics["duplicates"] == 0,
+        }
 
         # Save turn to thread memory (including assistant answer snippet for true multi-turn continuity)
         ent_sample = ", ".join(c["source_id"] for c in citations[:4])
@@ -1151,9 +1203,12 @@ class BreachContextEngine:
                 "team_route": team_route,
                 "severity": severity,
                 "mode": mode,
+                "access_role": access_role,
+                "model_id": model_id,
                 "latency_ms": latency_ms,
                 "cypher": cypher,
                 "llm_attempts": llm_attempts,
+                "eval_layers": eval_layers,
                 "quality_metrics": quality_metrics,
                 "answer_preview": business_answer[:500],
             }
@@ -1165,10 +1220,14 @@ class BreachContextEngine:
             "team_route": team_route,
             "severity": severity,
             "mode": mode,
+            "access_role": access_role,
+            "model_id": model_id,
             "latency_ms": latency_ms,
             "ontology_matches": plan.get("ontology_matches", []),
             "cypher": cypher,
             "llm_attempts": llm_attempts,
+            "eval_layers": eval_layers,
+            "verified_paths": verified_paths,
             "business_answer": business_answer,
             "citations": citations,
             "quality_metrics": quality_metrics,
